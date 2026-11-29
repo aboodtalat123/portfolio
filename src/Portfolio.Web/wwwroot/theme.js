@@ -10,7 +10,7 @@
         const isArabic = currentLanguage() === "ar";
         const themeColor = document.querySelector('meta[name="theme-color"]');
         root.style.colorScheme = isLight ? "light" : "dark";
-        if (themeColor) themeColor.setAttribute("content", isLight ? "#f0efea" : "#15181e");
+        if (themeColor) themeColor.setAttribute("content", isLight ? "#ffffff" : "#0c162a");
         document.querySelectorAll("[data-theme-toggle]").forEach((button) => {
             const label = isArabic
                 ? (isLight ? "التبديل إلى الوضع الداكن" : "التبديل إلى الوضع الفاتح")

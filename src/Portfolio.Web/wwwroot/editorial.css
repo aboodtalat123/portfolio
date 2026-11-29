@@ -1,6 +1,6 @@
 /* Editorial portfolio */
-:root{--v2-ink:#f4f4ef;--v2-bg:#131815;--v2-muted:#b2bdb2;--v2-rule:#39453b;--v2-accent:#c5ec8f;--v2-panel:#1b261e}
-:root[data-theme=light]{--v2-ink:#192419;--v2-bg:#f7f7f0;--v2-muted:#4c5a4c;--v2-rule:#c7d1c4;--v2-accent:#325c22;--v2-panel:#e9efdf}
+:root{--v2-ink:#edf4ff;--v2-bg:#0c162a;--v2-muted:#b5c5df;--v2-rule:#304768;--v2-accent:#91b9ff;--v2-panel:#162640;--v2-portrait-glow:#7369d9}
+:root[data-theme=light]{--v2-ink:#101e38;--v2-bg:#fff;--v2-muted:#425574;--v2-rule:#c6d8f0;--v2-accent:#2457c5;--v2-panel:#edf5ff;--v2-portrait-glow:#7860da}
 body,.site-shell,.site-header,.site-footer{background:var(--v2-bg);color:var(--v2-ink)}
 .site-header{border-color:var(--v2-rule)}
 .brand-copy strong,.main-nav a,.site-footer a{color:var(--v2-ink)}
@@ -16,7 +16,7 @@ body,.site-shell,.site-header,.site-footer{background:var(--v2-bg);color:var(--v
 .v2-label{font-family:ui-monospace,monospace;font-size:.78rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
 .v2-lead{font-size:clamp(1.13rem,2vw,1.5rem);color:var(--v2-muted);margin-block:1rem 1.5rem}
 .v2-hero,.v2-feature-inner{display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(1.75rem,6vw,6rem);align-items:center;padding-block:clamp(3.5rem,9vw,8rem)}
-.v2-portrait{position:relative;display:block;width:100%;max-width:475px;padding:0;border:1px solid var(--v2-rule);border-radius:3px;overflow:hidden;background:var(--v2-panel);color:var(--v2-ink);text-align:start;cursor:pointer}
+.v2-portrait{position:relative;display:block;width:100%;max-width:475px;padding:0;border:1px solid var(--v2-rule);border-radius:3px;overflow:hidden;background:var(--v2-panel);color:var(--v2-ink);text-align:start;cursor:pointer;box-shadow:0 20px 48px color-mix(in srgb,var(--v2-portrait-glow) 16%,transparent)}
 .v2-portrait img{width:100%;height:auto;display:block;aspect-ratio:1.08;object-fit:cover}
 .v2-portrait span{display:flex;align-items:center;gap:.65rem;padding:1rem;font-weight:650}
 .v2-portrait b{margin-inline-start:auto;color:var(--v2-accent)}

@@ -13,6 +13,8 @@ with sync_playwright() as p:
         page = context.new_page()
         page.on("pageerror", lambda err: errors.append(str(err)))
         assert page.goto(base + "/" + locale).ok
+        expect(page.locator("html")).to_have_attribute("data-theme", "light")
+        assert page.locator("body").evaluate("e => getComputedStyle(e).backgroundColor") == "rgb(255, 255, 255)"
         framework_script = page.locator('script[src*="_framework/blazor.web"]').get_attribute("src")
         assert framework_script and page.request.get(base + "/" + framework_script.lstrip("/")).ok
         expect(page.locator("html")).to_have_attribute("dir", "rtl" if locale else "ltr")
@@ -32,9 +34,13 @@ with sync_playwright() as p:
         expect(page.get_by_role("dialog")).to_be_hidden()
         expect(page.locator("[data-open-portfolio-assistant]")).to_be_focused()
         page.locator("[data-theme-toggle]").click()
+        expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+        page.wait_for_function("""() => getComputedStyle(document.body).backgroundColor === 'rgb(12, 22, 42)'""")
+        page.screenshot(path=root / f"tmp/{label}-dark.png")
+        page.locator("[data-theme-toggle]").click()
         expect(page.locator("html")).to_have_attribute("data-theme","light")
-        page.wait_for_function("""() => getComputedStyle(document.body).backgroundColor === 'rgb(247, 247, 240)'""")
-        assert page.locator("h1").evaluate("e=>getComputedStyle(e).color") == 'rgb(25, 36, 25)'
+        page.wait_for_function("""() => getComputedStyle(document.body).backgroundColor === 'rgb(255, 255, 255)'""")
+        assert page.locator("h1").evaluate("e=>getComputedStyle(e).color") == 'rgb(16, 30, 56)'
         page.screenshot(path=root / f"tmp/{label}-light.png")
         page.locator("[data-assistant-launcher]").click()
         page.locator("[data-assistant-input]").fill("افتح السيرة" if locale else "Open the technical CV")
