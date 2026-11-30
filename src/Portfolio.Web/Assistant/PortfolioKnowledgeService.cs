@@ -23,13 +23,12 @@ public sealed partial class PortfolioKnowledgeService : IPortfolioKnowledgeServi
             return Task.FromResult(new AssistantKnowledgeContext(culture, []));
 
         var catalog = BuildCatalog(culture);
-        var explicitMatches = catalog
-            .Where(item => item.SourceId.EndsWith("-overview", StringComparison.Ordinal)
-                && Tokens(item.Title + " " + string.Join(' ', item.Keywords)).Overlaps(words))
-            .Select(item => item.Url).ToHashSet(StringComparer.Ordinal);
+        var suffix = culture == "ar" ? "?lang=ar" : "";
+        var explicitMatches = PortfolioDialogue.MentionedProjects(Normalize(question))
+            .Select(work => work.Path + suffix).ToHashSet(StringComparer.Ordinal);
         if (words.Overlaps(["pitch", "investor", "عرض", "مستثمر"]))
             explicitMatches.Add(culture == "ar" ? "/pitch?lang=ar" : "/pitch");
-        var page = path + (culture == "ar" ? "?lang=ar" : "");
+        var page = path + suffix;
         var sections = IntentSections(words);
         if (sections.Length == 0 && section is "engineering" or "status" or "challenge" or "stack")
             sections = ["-" + section];
@@ -60,13 +59,13 @@ public sealed partial class PortfolioKnowledgeService : IPortfolioKnowledgeServi
 
     private static string[] IntentSections(HashSet<string> words)
     {
-        if (words.Overlaps(["status", "roadmap", "production", "limitations", "live", "readiness", "الحاله", "حاله", "انتاج", "الانتاج", "الجاهزيه", "المستقبل", "ينفذ"]))
+        if (words.Overlaps(["status", "roadmap", "production", "limitations", "live", "readiness", "الحاله", "حاله", "انتاج", "الانتاج", "الجاهزيه", "المستقبل", "ينفذ", "وضع", "وضعه", "وضعها", "جاهز", "جاهزيته", "جاهزيتها", "حدوده"]))
             return ["-status"];
-        if (words.Overlaps(["architecture", "design", "work", "works", "built", "engineering", "retrieval", "معماريه", "هندسه", "يعمل", "تعمل", "استرجاع"]))
+        if (words.Overlaps(["architecture", "design", "work", "works", "built", "engineering", "retrieval", "معماريه", "هندسه", "يعمل", "تعمل", "استرجاع", "بيشتغل", "بتشتغل", "بنيته"]))
             return ["-engineering"];
-        if (words.Overlaps(["stack", "technology", "technologies", "التقنيات", "تقنيات"]))
+        if (words.Overlaps(["stack", "technology", "technologies", "التقنيات", "تقنيات", "تقنياته", "تقنياتها"]))
             return ["-stack"];
-        if (words.Overlaps(["problem", "challenge", "المشكله", "مشكله", "التحدي", "تحدي"]))
+        if (words.Overlaps(["problem", "challenge", "المشكله", "مشكله", "التحدي", "تحدي", "مشكلته", "تحدياته"]))
             return ["-challenge"];
         return [];
     }
@@ -103,13 +102,7 @@ public sealed partial class PortfolioKnowledgeService : IPortfolioKnowledgeServi
         {
             var path = work.Path + query;
             documents.Add(new(work.Slug + "-overview", work.Title, path,
-                $"{work.Summary.In(culture)} {work.Role.In(culture)}", work.Slug switch
-                {
-                    "siteaware-ai" => ["ذكائك"],
-                    "wesal-mabrouk" => ["وصال", "مبروك"],
-                    "level-up-pos" => ["ليفيل اب", "كاشير"],
-                    _ => []
-                }));
+                $"{work.Summary.In(culture)} {work.Role.In(culture)}", []));
             documents.Add(new(work.Slug + "-challenge", work.Title, path + "#challenge", work.Challenge.In(culture), []));
             documents.Add(new(work.Slug + "-engineering", work.Title, path + "#engineering", work.Engineering.In(culture), []));
             documents.Add(new(work.Slug + "-status", work.Title, path + "#status", work.Status.In(culture), []));
@@ -119,17 +112,19 @@ public sealed partial class PortfolioKnowledgeService : IPortfolioKnowledgeServi
         return documents.ToArray();
     }
 
-    private static HashSet<string> Tokens(string text)
+    internal static string Normalize(string text)
     {
         var normalized = new StringBuilder();
         foreach (var character in text.Normalize(NormalizationForm.FormD).ToLowerInvariant())
         {
-            if (CharUnicodeInfo.GetUnicodeCategory(character) == UnicodeCategory.NonSpacingMark) continue;
+            if (character == 'ـ' || CharUnicodeInfo.GetUnicodeCategory(character) == UnicodeCategory.NonSpacingMark) continue;
             normalized.Append(character switch { 'ة' => 'ه', 'ى' => 'ي', _ => character });
         }
-        return Words().Matches(normalized.ToString()).Select(match => match.Value)
-            .Where(word => word.Length > 1 && !Common.Contains(word)).ToHashSet(StringComparer.Ordinal);
+        return string.Join(' ', Words().Matches(normalized.ToString()).Select(match => match.Value));
     }
+
+    private static HashSet<string> Tokens(string text) => Normalize(text).Split(' ')
+        .Where(word => word.Length > 1 && !Common.Contains(word)).ToHashSet(StringComparer.Ordinal);
 
     [GeneratedRegex(@"[\p{L}\p{N}]+")]
     private static partial Regex Words();

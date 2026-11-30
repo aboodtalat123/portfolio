@@ -7,6 +7,7 @@ namespace Portfolio.Web.Endpoints;
 public static class AssistantEndpoints
 {
     private const long MaximumRequestBytes = 12 * 1024;
+    private const int MaximumDeltaLength = 128;
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public static IEndpointRouteBuilder MapPortfolioAssistantEndpoints(
@@ -74,6 +75,17 @@ public static class AssistantEndpoints
                 try
                 {
                     var reply = await RespondAsync(assistant, validated, cancellationToken);
+                    if (reply.Sources.Count > 0 && reply.Confidence is "medium" or "high")
+                    {
+                        for (var offset = 0; offset < reply.Answer.Length;)
+                        {
+                            var length = Math.Min(MaximumDeltaLength, reply.Answer.Length - offset);
+                            if (offset + length < reply.Answer.Length && char.IsHighSurrogate(reply.Answer[offset + length - 1]))
+                                length--;
+                            await WriteEventAsync(stream, new { stage = "delta", text = reply.Answer.Substring(offset, length) }, cancellationToken);
+                            offset += length;
+                        }
+                    }
                     await WriteEventAsync(stream, new { stage = "complete", reply }, cancellationToken);
                 }
                 catch (PortfolioAssistantUnavailableException)
@@ -102,7 +114,9 @@ public static class AssistantEndpoints
         if (navigation is not null)
         {
             return new AssistantChatResponse(
-                request.Language == "ar" ? "يمكنك فتح الوجهة من الرابط أدناه." : "Use the link below to open the destination.",
+                request.VoiceCall
+                    ? (request.Language == "ar" ? $"تفضّل، هاي وجهتك. {navigation.Label}." : $"Here it is. {navigation.Label}.")
+                    : (request.Language == "ar" ? "جاهز أفرجيك. اضغط على الرابط نمشي سوا." : "Select the link and I’ll take you there."),
                 [], "navigation", navigation);
         }
 

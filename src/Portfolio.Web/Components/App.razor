@@ -8,13 +8,13 @@
 }
 
 <!DOCTYPE html>
-<html lang="@documentCulture" dir="@(isArabicDocument ? "rtl" : "ltr")" class="scroll-smooth" data-theme="dark" data-language="@documentCulture">
+<html lang="@documentCulture" dir="@(isArabicDocument ? "rtl" : "ltr")" class="scroll-smooth" data-theme="light" data-language="@documentCulture">
 
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="google-site-verification" content="QpC0v4VRwBcHecqoTFiYDsLxRpdRHrXck2Bhsf0CawI" />
-    <meta name="theme-color" content="#15181e" />
+    <meta name="theme-color" content="#ffffff" />
     <meta name="color-scheme" content="dark light" />
     <meta name="description" content="@(isArabicDocument ? "عبد الرحمن طلعت أبو سالم - مطور منتجات .NET آمنة وحلول ويب مدعومة بالذكاء الاصطناعي." : "Abd Alrahman Talat Abu Salem, applied AI engineer and full-stack developer. Explore SiteAware AI, engineering case studies and the technical CV.")" />
     <meta property="og:type" content="website" />
@@ -33,7 +33,7 @@
             const savedTheme = localStorage.getItem("portfolio-theme");
             const root = document.documentElement;
             const language = new URLSearchParams(location.search).get("lang")?.toLowerCase() === "ar" ? "ar" : "en";
-            root.dataset.theme = savedTheme || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+            root.dataset.theme = savedTheme === "dark" ? "dark" : "light";
             root.dataset.language = language;
             root.lang = language;
             root.dir = language === "ar" ? "rtl" : "ltr";
@@ -44,6 +44,9 @@
     <link rel="stylesheet" href="@Assets["app.css"]" />
     <link rel="stylesheet" href="@Assets["Portfolio.Web.styles.css"]" />
     <link rel="stylesheet" href="@Assets["editorial.css"]" />
+    <link rel="stylesheet" href="@Assets["messenger.css"]" />
+    <link rel="stylesheet" href="@Assets["guide-character.css"]" />
+    <link rel="stylesheet" href="@Assets["scroll-companion.css"]" />
     <ImportMap />
     <HeadOutlet />
 </head>
@@ -52,7 +55,11 @@
     <Routes />
     <ReconnectModal />
     <div id="portfolio-ai-host" data-permanent></div>
+    <div id="portfolio-scroll-companion" class="scroll-companion" aria-hidden="true" data-permanent hidden></div>
     <script src="@Assets["theme.js"]"></script>
+    <script src="@Assets["voice-call.js"]"></script>
+    <script src="@Assets["portfolio-guide.js"]"></script>
+    <script src="@Assets["scroll-companion.js"]"></script>
     <script src="@Assets["portfolio-assistant.js"]"></script>
     <script src="@Assets["_framework/blazor.web.js"]"></script>
 </body>

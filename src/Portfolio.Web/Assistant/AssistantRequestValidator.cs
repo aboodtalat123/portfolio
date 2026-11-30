@@ -72,7 +72,10 @@ public static partial class AssistantRequestValidator
                 Role = string.Equals(turn.Role, "assistant", StringComparison.OrdinalIgnoreCase)
                     ? "assistant"
                     : "user",
-                Content = CollapseWhitespace(turn.Content)
+                Content = CollapseWhitespace(turn.Content),
+                SourceIds = turn.Role?.Equals("assistant", StringComparison.OrdinalIgnoreCase) == true
+                    ? turn.SourceIds?.Where(id => id is { Length: > 0 and <= 64 }).Distinct(StringComparer.Ordinal).Take(3).ToArray()
+                    : null
             })
             .Where(turn => !string.IsNullOrWhiteSpace(turn.Content))
             .TakeLast(MaximumHistoryTurns)
@@ -82,7 +85,8 @@ public static partial class AssistantRequestValidator
                 return new AssistantConversationTurn
                 {
                     Role = turn.Role,
-                    Content = content[..Math.Min(content.Length, MaximumHistoryTurnLength)]
+                    Content = content[..Math.Min(content.Length, MaximumHistoryTurnLength)],
+                    SourceIds = turn.SourceIds
                 };
             })
             .ToArray();
@@ -93,7 +97,8 @@ public static partial class AssistantRequestValidator
             path,
             section,
             pageContext,
-            history);
+            history,
+            request?.VoiceCall == true);
         return true;
     }
 

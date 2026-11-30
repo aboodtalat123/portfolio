@@ -16,7 +16,7 @@
             <span><i aria-hidden="true"></i> @T("Ask my AI representative", "اسأل ممثلي بالذكاء الاصطناعي") <b aria-hidden="true">↗</b></span>
         </button>
     </section>
-    <section class="v2-feature" id="system">
+    <section class="v2-feature" id="system" data-guide-project="siteaware-ai">
         <div class="page-shell v2-feature-inner">
             <div>
                 <p class="v2-label">@T("Flagship project", "المشروع الرئيسي")</p>
@@ -36,7 +36,7 @@
         <h2>@T("Selected work", "أعمال مختارة")</h2>
         @foreach (var study in Editorial.Work.Skip(1))
         {
-            <a class="v2-work-row" href="@Url(study.Path)">
+            <a class="v2-work-row" data-guide-project="@study.Slug" href="@Url(study.Path)">
                 <strong>@study.Title</strong><span>@study.Summary.In(Culture)</span><b aria-hidden="true">↗</b>
             </a>
         }

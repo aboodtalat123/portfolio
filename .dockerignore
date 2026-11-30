@@ -12,3 +12,6 @@ tests
 *.pdb
 *.log
 OPEN_PORTFOLIO.cmd
+REVIEW_*.md
+FINAL_ACCEPTANCE.md
+CLI_*_EXIT.txt

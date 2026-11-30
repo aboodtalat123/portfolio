@@ -137,22 +137,204 @@ public sealed class EditorialAssistantTests
         Assert.Equal(1, handler.Calls);
     }
 
+    [Theory]
+    [InlineData("ar", true)]
+    [InlineData("en", true)]
+    [InlineData("ar", false)]
+    [InlineData("en", null)]
+    public async Task ChatContract_AppliesSpokenDeliveryOnlyWhenRequested(string language, bool? voiceCall)
+    {
+        var question = language == "ar" ? "كيف يعمل SiteAware؟" : "How does SiteAware work?";
+        var input = new Dictionary<string, object> { ["question"] = question, ["language"] = language };
+        if (voiceCall.HasValue) input["voiceCall"] = voiceCall.Value;
+        var chat = JsonSerializer.Deserialize<AssistantChatRequest>(JsonSerializer.Serialize(input), JsonSerializerOptions.Web);
+        Assert.True(AssistantRequestValidator.TryValidate(chat, out var validated, out _));
+        Assert.NotNull(validated);
+
+        const string sourceId = "siteaware-ai-engineering";
+        var modelReply = JsonSerializer.Serialize(new { answer = "Test answer.", sourceIds = new[] { sourceId } });
+        var providerEvent = JsonSerializer.Serialize(new
+        {
+            candidates = new[] { new { finishReason = "STOP", content = new { parts = new[] { new { text = modelReply } } } } }
+        });
+        using var handler = new ReplyHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent($"data: {providerEvent}\n\n", Encoding.UTF8, "text/event-stream")
+        });
+
+        var response = await Assistant(handler, "test-only").AskAsync(validated);
+        Assert.Equal(1, handler.Calls);
+        using var payload = JsonDocument.Parse(handler.LastRequestJson);
+        var system = payload.RootElement.GetProperty("systemInstruction").GetProperty("parts")[0].GetProperty("text").GetString()!;
+        var user = payload.RootElement.GetProperty("contents")[0].GetProperty("parts")[0].GetProperty("text").GetString()!;
+        var spokenRule = language == "ar" ? "هذه مكالمة صوتية" : "This is a voice call";
+        Assert.Equal(voiceCall == true, system.Contains(spokenRule, StringComparison.Ordinal));
+        Assert.DoesNotContain(spokenRule, user);
+        Assert.Contains(question, user);
+        Assert.Contains(sourceId, user);
+        Assert.Equal("Test answer.", response.Answer);
+        Assert.Equal(sourceId, Assert.Single(response.Sources).Id);
+    }
+
+    [Theory]
+    [InlineData("\"true\"")]
+    [InlineData("1")]
+    [InlineData("null")]
+    [InlineData("{}")]
+    public void ChatContract_RejectsNonBooleanVoiceMode(string value)
+    {
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<AssistantChatRequest>(
+            $$"""{"question":"Hello","voiceCall":{{value}}}""", JsonSerializerOptions.Web));
+    }
+
     private static ValidatedAssistantRequest Request(string question, string language) =>
         new(question, language, "/", "", "", []);
 
-    private static GeminiPortfolioAssistant Assistant(ReplyHandler handler, string key) =>
+    [Theory]
+    [InlineData(HttpStatusCode.ServiceUnavailable, false, 2, 2)]
+    [InlineData(HttpStatusCode.GatewayTimeout, false, 2, 2)]
+    [InlineData(HttpStatusCode.BadGateway, false, 2, 2)]
+    [InlineData(HttpStatusCode.ServiceUnavailable, true, 2, 1)]
+    [InlineData(HttpStatusCode.ServiceUnavailable, false, 1, 1)]
+    [InlineData(HttpStatusCode.TooManyRequests, false, 2, 1)]
+    [InlineData(HttpStatusCode.Unauthorized, false, 2, 1)]
+    [InlineData(HttpStatusCode.Forbidden, false, 2, 1)]
+    [InlineData(HttpStatusCode.PaymentRequired, false, 2, 1)]
+    [InlineData(HttpStatusCode.TemporaryRedirect, false, 2, 1)]
+    [InlineData(HttpStatusCode.ServiceUnavailable, false, 0, 0)]
+    public async Task SecondaryProvider_RestrictsFailoverAndSharesBudget(
+        HttpStatusCode primaryStatus, bool retryAfter, int budgetLimit, int calls)
+    {
+        using var handler = new ReplyHandler(request =>
+        {
+            if (request.RequestUri!.Host == "api.groq.com")
+            {
+                Assert.Equal("/openai/v1/chat/completions", request.RequestUri.AbsolutePath);
+                Assert.Equal("Bearer", request.Headers.Authorization!.Scheme);
+                Assert.Equal("groq-test", request.Headers.Authorization.Parameter);
+                Assert.False(request.Headers.Contains("x-goog-api-key"));
+                return GroqResponse("siteaware-ai-engineering");
+            }
+            Assert.Equal("gemini-test", Assert.Single(request.Headers.GetValues("x-goog-api-key")));
+            Assert.Null(request.Headers.Authorization);
+            var response = new HttpResponseMessage(primaryStatus);
+            if (retryAfter) response.Headers.RetryAfter = new(TimeSpan.FromSeconds(5));
+            return response;
+        });
+        var result = await Assistant(handler, "gemini-test", "groq-test", "fixture-model", budgetLimit)
+            .AskAsync(Request("How does SiteAware work?", "en"));
+        Assert.Equal(calls, handler.Calls);
+        Assert.Equal(calls == 2 ? "medium" : "reference", result.Confidence);
+        Assert.Equal("siteaware-ai-engineering", Assert.Single(result.Sources).Id);
+    }
+
+    [Theory]
+    [InlineData("siteaware-ai-engineering", "stop", "medium")]
+    [InlineData("invented-unpublished", "stop", "reference")]
+    [InlineData("siteaware-ai-engineering", "length", "reference")]
+    [InlineData("siteaware-ai-engineering", "content_filter", "reference")]
+    public async Task GroqOnly_UsesSameGroundedVoiceHistoryAndValidatesReply(string sourceId, string finish, string confidence)
+    {
+        using var handler = new ReplyHandler(request =>
+        {
+            Assert.Equal("https://api.groq.com/openai/v1/chat/completions", request.RequestUri!.AbsoluteUri);
+            return GroqResponse(sourceId, finish);
+        });
+        var request = Request("كيف يعمل SiteAware؟", "ar") with
+        {
+            VoiceCall = true,
+            History = [new AssistantConversationTurn { Role = "user", Content = "حدثني عن SiteAware" }]
+        };
+        var response = await Assistant(handler, "", "groq-test", "fixture-model").AskAsync(request);
+        Assert.Equal(1, handler.Calls);
+        using var payload = JsonDocument.Parse(handler.LastRequestJson);
+        var messages = payload.RootElement.GetProperty("messages");
+        Assert.Contains("هذه مكالمة صوتية", messages[0].GetProperty("content").GetString());
+        var user = messages[1].GetProperty("content").GetString();
+        Assert.Contains("حدثني عن SiteAware", user);
+        Assert.Contains("siteaware-ai-engineering", user);
+        Assert.Equal("fixture-model", payload.RootElement.GetProperty("model").GetString());
+        Assert.Equal(confidence, response.Confidence);
+        Assert.Equal("siteaware-ai-engineering", Assert.Single(response.Sources).Id);
+    }
+
+    [Theory]
+    [InlineData("groq-test", "")]
+    [InlineData("", "fixture-model")]
+    public async Task GroqOnly_RequiresBothDedicatedSettings(string key, string model)
+    {
+        using var handler = new ReplyHandler(_ => throw new InvalidOperationException("Unexpected provider call."));
+        var response = await Assistant(handler, "", key, model).AskAsync(Request("How does SiteAware work?", "en"));
+        Assert.Equal(0, handler.Calls);
+        Assert.Equal("reference", response.Confidence);
+    }
+
+    [Theory]
+    [InlineData(false, "concept-rag", "general")]
+    [InlineData(true, "concept-rag", "general")]
+    [InlineData(false, "siteaware-ai-engineering", "guide")]
+    [InlineData(true, "invented", "guide")]
+    public async Task TechnicalExplanation_IsolatedFromPortfolioAndCheckedOnBothTransports(
+        bool groq, string id, string expectedConfidence)
+    {
+        using var handler = new ReplyHandler(_ =>
+        {
+            if (groq) return GroqResponse(id);
+            var reply = JsonSerializer.Serialize(new { answer = "Fixture answer.", sourceIds = new[] { id } });
+            var item = new { candidates = new[] { new { finishReason = "STOP", content = new { parts = new[] { new { text = reply } } } } } };
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent($"data: {JsonSerializer.Serialize(item)}\n\n", Encoding.UTF8, "text/event-stream")
+            };
+        });
+        var request = Request("What is RAG?", "en") with
+        {
+            Path = "/work/siteaware-ai",
+            History = [new() { Role = "user", Content = "Prior personal claim." }],
+            VoiceCall = true
+        };
+        var answer = await Assistant(handler, groq ? "" : "test-only", groq ? "test-only" : "", "fixture")
+            .AskAsync(request);
+        Assert.Equal(1, handler.Calls);
+        Assert.Equal(expectedConfidence, answer.Confidence);
+        Assert.Empty(answer.Sources);
+        Assert.Contains("concept-rag", handler.LastRequestJson);
+        Assert.Contains("This is a voice call", handler.LastRequestJson);
+        Assert.DoesNotContain(request.Path, handler.LastRequestJson);
+        Assert.DoesNotContain("Prior personal claim", handler.LastRequestJson);
+        Assert.DoesNotContain("Abd Alrahman", handler.LastRequestJson);
+    }
+
+    private static HttpResponseMessage GroqResponse(string sourceId, string finish = "stop")
+    {
+        var reply = JsonSerializer.Serialize(new { answer = "Fixture answer.", sourceIds = new[] { sourceId } });
+        return new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(JsonSerializer.Serialize(new
+            {
+                choices = new[] { new { finish_reason = finish, message = new { content = reply } } }
+            }), Encoding.UTF8, "application/json")
+        };
+    }
+
+    private static GeminiPortfolioAssistant Assistant(ReplyHandler handler, string key, string groqKey = "",
+        string groqModel = "", int budgetLimit = 150) =>
         new(new HttpClient(handler) { BaseAddress = new Uri("https://provider.invalid/") },
-            new PortfolioKnowledgeService(), Options.Create(new PortfolioAssistantOptions { ApiKey = key }),
-            NullLogger<GeminiPortfolioAssistant>.Instance);
+            new PortfolioKnowledgeService(), Options.Create(new PortfolioAssistantOptions
+            {
+                ApiKey = key, GroqApiKey = groqKey, GroqModel = groqModel, DailyRequestLimit = budgetLimit
+            }), new PortfolioAssistantBudget(), NullLogger<GeminiPortfolioAssistant>.Instance);
 
     private sealed class ReplyHandler(Func<HttpRequestMessage, HttpResponseMessage> send) : HttpMessageHandler
     {
         public int Calls { get; private set; }
+        public string LastRequestJson { get; private set; } = "";
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Calls++;
-            return Task.FromResult(send(request));
+            LastRequestJson = await request.Content!.ReadAsStringAsync(cancellationToken);
+            return send(request);
         }
     }
 }
