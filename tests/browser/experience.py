@@ -51,7 +51,7 @@ with sync_playwright() as p:
         page.wait_for_url(base + "/cv" + locale)
         expect(page.locator("h1")).to_be_visible()
         page.locator("[data-assistant-launcher]").click()
-        expect(page.locator(".assistant-message--user").first).to_have_text(text)
+        expect(page.locator(".assistant-message--user p").first).to_have_text(text)
         page.keyboard.press("Escape")
         with page.expect_download() as download:
             page.locator("a[download]").click()

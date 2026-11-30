@@ -3,8 +3,8 @@
 <PortfolioHeader Culture="@Culture" />
 <main class="v2 page-shell v2-document">
     <h1>@T("Privacy", "الخصوصية")</h1>
-    <p>@T("The assistant keeps its conversation in the open page. When a model provider is configured, the question and recent conversation context are sent to Gemini to generate an answer. Avoid entering sensitive information.", "يحتفظ المساعد بالمحادثة في الصفحة المفتوحة. عند تهيئة مزود النموذج، يُرسل السؤال والسياق الحديث إلى Gemini لتوليد الإجابة. تجنب إدخال معلومات حساسة.")</p>
-    <p>@T("Voice features are optional. Your browser controls microphone permissions and may use its own speech service. The portfolio does not store audio. The site stores display preferences on your device.", "ميزات الصوت اختيارية. يتحكم متصفحك بإذن الميكروفون وقد يستخدم خدمة التعرف الخاصة به. لا يخزن الموقع الصوت، ويحفظ تفضيلات العرض على جهازك.")</p>
+    <p>@T("The conversation stays in the open page. When configured, Gemini processes your question and recent chat with relevant public portfolio material. If the primary service is unavailable, an enabled Groq provider may receive the same context. Avoid entering sensitive information.", "تبقى المحادثة في الصفحة المفتوحة. عند تهيئة Gemini، يعالج سؤالك وسياق الحوار مع المواد المنشورة ذات الصلة. إذا تعذّرت الخدمة الأساسية وكان Groq مفعّلًا، فقد يتلقّى السياق نفسه. تجنّب إدخال معلومات حسّاسة.")</p>
+    <p>@T("Starting a voice call allows your browser’s speech service to transcribe what you say. Each finished question is sent as text to the assistant. The microphone pauses during replies and stops when you end the call, close the assistant or leave the tab. The portfolio does not store audio. Display preferences are saved on your device.", "عند بدء مكالمة، تعالج خدمة الصوت في متصفحك كلامك، ويُرسل نصّ كل سؤال إلى المساعد عند انتهاء دورك. يتوقّف الميكروفون أثناء الرد، وعند إنهاء المكالمة أو إغلاق المساعد أو مغادرة التبويب. لا يخزّن الموقع الصوت. تُحفظ تفضيلات العرض على جهازك.")</p>
 </main>
 <PortfolioFooter Culture="@Culture" />
 @code {

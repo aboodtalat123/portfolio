@@ -1,4 +1,5 @@
 from pathlib import Path
+from time import monotonic
 from playwright.sync_api import sync_playwright, expect
 import argparse
 import fitz
@@ -9,6 +10,31 @@ args=cli.parse_args()
 base=args.url
 root=Path("tmp")
 root.mkdir(exist_ok=True)
+
+
+def check_pdf_download(page, engine, route, filename, page_count):
+    assert page.goto(base + route).ok
+    link = page.locator("a[download]")
+    response = page.request.get(base + link.get_attribute("href"))
+    assert response.ok and response.headers["content-disposition"].startswith("attachment;")
+    assert response.headers["content-type"] == "application/pdf"
+
+    started = monotonic()
+    # Firefox on Windows can take around 45 seconds to dispatch a native PDF download.
+    with page.expect_download(timeout=75000) as download_event:
+        link.click(no_wait_after=True)
+    download = download_event.value
+    assert download.suggested_filename == filename
+    saved_path = root / f"{engine}-{filename}"
+    download.save_as(saved_path)
+    assert saved_path.read_bytes() == response.body()
+    with fitz.open(saved_path) as doc:
+        assert len(doc) == page_count and all(sheet.get_text().strip() for sheet in doc)
+        if page_count == 2:
+            assert all(len(sheet.get_links()) == 4 for sheet in doc)
+    print(f"{engine} {filename} saved and verified, {page_count} pages, {monotonic() - started:.1f}s", flush=True)
+
+
 with sync_playwright() as p:
     for engine in ([args.engine] if args.engine else ["firefox", "webkit"]):
         b=getattr(p,engine).launch()
@@ -26,17 +52,9 @@ with sync_playwright() as p:
         page.locator('.v2-pitch-nav a[href$="#slide-5"]').click()
         expect(page.locator("#slide-5")).to_be_in_viewport()
         page.screenshot(path=root / f"{engine}-mobile-pitch.png")
+        print(engine, "Arabic mobile, portrait and pitch PASS", flush=True)
+        check_pdf_download(page, engine, "/cv?lang=ar", "Abd_Alrahman_Talat_Abu_Salem_Technical_CV.pdf", 2)
+        check_pdf_download(page, engine, "/pitch?lang=ar", "SiteAware_AI_Pitch_AR.pdf", 14)
+        check_pdf_download(page, engine, "/pitch", "SiteAware_AI_Pitch_EN.pdf", 14)
         assert not failures, failures
-        print(engine, "Arabic mobile, portrait and pitch PASS")
-        assert page.goto(base+"/cv?lang=ar").ok
-        attachment = page.request.get(base + "/cv/download")
-        assert attachment.ok and attachment.headers["content-disposition"].startswith("attachment;")
-        with fitz.open(stream=attachment.body(), filetype="pdf") as doc:
-            assert len(doc) == 2 and all(len(sheet.get_links()) == 4 for sheet in doc)
-        print(engine, "PDF response PASS")
-        with page.expect_download(timeout=12000) as download:
-            page.locator("a[download]").click(no_wait_after=True)
-        with fitz.open(download.value.path()) as doc:
-            assert len(doc) == 2
         b.close()
-        print(engine, "PDF download event PASS")

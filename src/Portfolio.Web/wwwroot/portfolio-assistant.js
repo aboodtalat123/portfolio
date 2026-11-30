@@ -3,14 +3,14 @@
         en: {
             launcher: "Ask AI",
             eyebrow: "AI REPRESENTATIVE",
-            title: "Ask about my work",
+            title: "Abd Alrahman’s assistant",
             close: "Close assistant",
             context: "Using this page as context",
             noStorage: "Chat stays in this page",
             inputLabel: "Ask a question about Abd Alrahman's work",
             placeholder: "Ask about a project, skill, or service...",
             send: "Send",
-            disclaimer: "When configured, Gemini processes questions. Avoid sensitive information.",
+            disclaimer: "Configured AI providers (Gemini or Groq) may process your question and recent chat. Avoid sensitive details.",
             welcome: "Hi \u2014 I can explain Abd Alrahman's projects, .NET work, and site-aware AI system. What would you like to know?",
             sources: "Portfolio sources",
             loading: "Reading the portfolio...",
@@ -20,8 +20,8 @@
             tooLong: "Please keep the question under 500 characters.",
             suggestions: {
                 "site-ai": "How does SiteAware work?",
-                security: "What are the limits of SiteAware today?",
-                dotnet: "Show the technical CV"
+                security: "What projects has he built?",
+                dotnet: "Show my CV"
             }
         },
         ar: {
@@ -129,6 +129,10 @@
 
         const copy = translations[language];
         const launcher = root.querySelector("[data-assistant-launcher]");
+        if (language === "ar") {
+            copy.title = "مساعد عبد الرحمن";
+            copy.suggestions = { "site-ai": "كيف يعمل SiteAware؟", security: "شو عنده مشاريع؟", dotnet: "ورّيني السيرة" };
+        }
         const launcherLabel = root.querySelector("[data-assistant-launcher-label]");
         const panel = root.querySelector("[data-assistant-panel]");
         const closeButton = root.querySelector("[data-assistant-close]");
@@ -166,23 +170,66 @@
 
 
         const ar = language === "ar";
-        copy.welcome = ar ? "أنا ممثل عبد الرحمن بالذكاء الاصطناعي. اسأل عن مشاريعه أو سيرته التقنية." :
-            "I am Abd Alrahman's AI representative. Ask about his projects, engineering decisions, or CV.";
+        copy.welcome = ar ? "هلا! أنا مساعد عبد الرحمن الذكي. شو حاب تعرف عنه؟ فينا نحكي عن مشاريعه أو أفرجيك كيف اشتغل على واحد منها." :
+            "Hi, I’m Abd Alrahman’s AI assistant. What would you like to know about him? We can talk through his projects or take a look at how he built one.";
         if (ar) {
             root.querySelector("[data-assistant-eyebrow]").textContent = "ممثل بالذكاء الاصطناعي";
             root.querySelector("[data-assistant-no-storage]").textContent = "المحادثة ضمن هذه الصفحة";
-            root.querySelector("[data-assistant-disclaimer]").textContent = "يعالج Gemini الأسئلة عند تهيئته. تجنب المعلومات الحساسة.";
+            root.querySelector("[data-assistant-disclaimer]").textContent = "قد يعالج Gemini أو Groq سؤالك وسياق المحادثة حسب الإعدادات. تجنّب المعلومات الحسّاسة.";
         }
         const words = (en, arabic) => ar ? arabic : en;
+        const icons = {
+            back: '<path d="m14.5 5-7 7 7 7"/>',
+            more: '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',
+            mic: '<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3m-3 0h6"/>',
+            send: '<path d="m3.5 10 16-6.5c.7-.3 1.2.2 1 1L17 20l-5.4-4.5-2.6 2v-4.4l7.7-6.4L7.1 12Z" fill="currentColor" stroke="none"/>'
+        };
+        function icon(key) {
+            return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icons[key] + '</svg>';
+        }
+        const header = panel.querySelector(".assistant-panel__header");
+        const portrait = document.createElement("span");
+        portrait.className = "messenger-avatar";
+        portrait.setAttribute("aria-hidden", "true");
+        closeButton.innerHTML = icon("back");
+        header.prepend(closeButton, portrait);
+        header.querySelector("div").classList.add("messenger-identity");
+        const menu = document.createElement("details");
+        menu.className = "messenger-menu";
+        const menuToggle = document.createElement("summary");
+        menuToggle.setAttribute("aria-label", words("Chat options", "خيارات المحادثة"));
+        menuToggle.title = menuToggle.getAttribute("aria-label");
+        menuToggle.innerHTML = icon("more");
+        menu.append(menuToggle);
+        header.append(menu);
         const toolbar = document.createElement("div");
         toolbar.className = "assistant-tools";
-        panel.querySelector(".assistant-disclaimer").before(toolbar);
+        menu.append(toolbar);
+        toolbar.append(panel.querySelector(".assistant-context"), panel.querySelector(".assistant-disclaimer"));
+        const feedback = document.createElement("div");
+        feedback.className = "messenger-feedback";
+        form.before(feedback);
+        const privacy = document.createElement("a");
+        privacy.className = "messenger-privacy";
+        privacy.href = ar ? "/privacy?lang=ar" : "/privacy";
+        privacy.textContent = words("How the assistant uses your messages", "كيف يستخدم المساعد رسائلك؟");
+        form.after(privacy);
+        input.rows = 1;
+        input.placeholder = words("Message", "اكتب رسالة");
+        sendButton.innerHTML = icon("send");
+        sendButton.setAttribute("aria-label", copy.send);
+        sendButton.title = copy.send;
+        const dateLabel = document.createElement("time");
+        dateLabel.className = "chat-day";
+        dateLabel.dateTime = new Date().toISOString();
+        dateLabel.textContent = new Intl.DateTimeFormat(ar ? "ar-PS" : "en", { month: "long", day: "numeric" }).format(new Date());
+        messages.append(dateLabel);
 
         function tool(label, action) {
             const button = document.createElement("button");
             button.type = "button";
             button.textContent = label;
-            button.addEventListener("click", action);
+            button.addEventListener("click", () => { menu.open = false; action(); });
             toolbar.append(button);
             return button;
         }
@@ -199,6 +246,11 @@
 
         function setState(state) {
             root.dataset.assistantState = state;
+            root.querySelector("[data-assistant-eyebrow]").textContent = ({
+                listening: words("Listening…", "أسمعك…"),
+                thinking: words("Preparing a reply…", "يحضّر الرد…"),
+                speaking: words("Speaking…", "يتحدّث…")
+            })[state] || words("AI representative", "ممثل بالذكاء الاصطناعي");
             document.querySelector("[data-open-portfolio-assistant]")?.setAttribute("data-assistant-state", state);
         }
 
@@ -210,7 +262,7 @@
         }
 
         if (SpeechRecognition) {
-            tool(words("Microphone", "الميكروفون"), () => {
+            const microphone = tool(words("Microphone", "الميكروفون"), () => {
                 if (pending || recognition) return;
                 if (!window.confirm(words("Allow your browser speech service to process your microphone input?", "هل تسمح لخدمة التعرف على الكلام في متصفحك بمعالجة صوت الميكروفون؟"))) return;
                 const engine = new SpeechRecognition();
@@ -241,6 +293,11 @@
                     engine.onerror({ error: "unavailable" });
                 }
             });
+            microphone.className = "composer-mic";
+            microphone.setAttribute("aria-label", words("Microphone", "الميكروفون"));
+            microphone.title = words("Dictate a message", "إملاء رسالة");
+            microphone.innerHTML = icon("mic");
+            form.insertBefore(microphone, sendButton);
         }
 
         if ("speechSynthesis" in window && "SpeechSynthesisUtterance" in window) {
@@ -278,13 +335,21 @@
             lastAnswer = "";
             lastQuestion = "";
             retryButton.hidden = true;
-            messages.replaceChildren();
+            messages.replaceChildren(dateLabel);
             suggestions.hidden = false;
             addMessage("assistant", copy.welcome);
             input.focus();
         });
-        toolbar.append(voiceStatus);
+        feedback.append(cancelButton, retryButton, voiceStatus);
 
+        const guide = window.createPortfolioGuide(root);
+        const call = window.createPortfolioVoiceCall({
+            panel, words, setState,
+            prepare: stopVoice,
+            showGreeting: text => addMessage("assistant", text),
+            cancelAnswer() { cancelled = true; requestController?.abort(); },
+            ask: (question, locale) => submitQuestion(question, locale)
+        });
         addMessage("assistant", copy.welcome);
 
         function openPanel() {
@@ -295,10 +360,13 @@
             panel.hidden = false;
             launcher.setAttribute("aria-expanded", "true");
             root.classList.add("is-open");
-            window.setTimeout(() => input.focus(), 50);
+            if (matchMedia("(pointer:fine)").matches) input.focus({ preventScroll: true });
         }
 
         function closePanel({ restoreFocus = true } = {}) {
+            menu.open = false;
+            call.hangUp();
+            guide.clear();
             stopVoice();
             document.querySelector("[data-open-portfolio-assistant]")?.setAttribute("aria-expanded", "false");
             panel.hidden = true;
@@ -352,6 +420,7 @@
                     const link = document.createElement("a");
                     link.href = new URL(source.url, window.location.origin).href;
                     link.textContent = source.title;
+                    bindGuideLink(link);
                     sourceGroup.append(link);
                 });
 
@@ -373,13 +442,30 @@
                     link.className = "assistant-action";
                     link.href = destination;
                     link.textContent = navigation.label;
-                    link.addEventListener("click", () => closePanel({ restoreFocus: false }));
+                    bindGuideLink(link);
                     message.append(link);
                 }
             }
+            const stamp = document.createElement("time");
+            const now = new Date();
+            stamp.className = "message-time";
+            stamp.dateTime = now.toISOString();
+            stamp.textContent = new Intl.DateTimeFormat(ar ? "ar-PS" : "en", { hour: "numeric", minute: "2-digit" }).format(now);
+            message.append(stamp);
             messages.append(message);
             messages.scrollTop = messages.scrollHeight;
             return message;
+        }
+
+        function bindGuideLink(link) {
+            link.addEventListener("click", event => {
+                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                if (!guide.destination(link.href)) { closePanel({ restoreFocus: false }); return; }
+                event.preventDefault();
+                if (panel.classList.contains("in-voice-call")) call.dock();
+                else closePanel({ restoreFocus: false });
+                void guide.go(link.href, { focus: true });
+            });
         }
 
         function addLoadingMessage() {
@@ -397,9 +483,10 @@
             return message;
         }
 
-        async function submitQuestion() {
+        async function submitQuestion(spokenQuestion, callLanguage) {
             if (pending) return;
-            const question = input.value.replace(/\s+/g, " ").trim();
+            const voiceTurn = typeof spokenQuestion === "string";
+            const question = (voiceTurn ? spokenQuestion : input.value).replace(/\s+/g, " ").trim();
             if (!question) {
                 input.focus();
                 return;
@@ -407,18 +494,19 @@
 
             if (question.length > 500) {
                 addMessage("assistant", copy.tooLong);
-                return;
+                return { error: copy.tooLong };
             }
 
-            stopVoice();
+            if (!voiceTurn) stopVoice();
             pending = true;
+            call.setBusy(true);
             lastQuestion = question;
-            lastLanguage = detectQuestionLanguage(question) ?? (/\p{Script=Latin}/u.test(question) ? "en" : language);
+            lastLanguage = callLanguage ?? detectQuestionLanguage(question) ?? (/\p{Script=Latin}/u.test(question) ? "en" : language);
             cancelled = false;
             cancelButton.hidden = false;
             retryButton.hidden = true;
             setState("thinking");
-            input.value = "";
+            if (!voiceTurn) input.value = "";
             input.disabled = true;
             sendButton.disabled = true;
             suggestions.hidden = true;
@@ -440,6 +528,7 @@
                     body: JSON.stringify({
                         question,
                         language: lastLanguage,
+                        voiceCall: voiceTurn,
                         path: window.location.pathname,
                         section: activeSection,
                         history: priorHistory
@@ -447,46 +536,74 @@
                     signal: controller.signal
                 });
 
-                const payload = response.ok ? await readAssistantReply(response) : {};
+                let streamed = "";
+                const payload = response.ok ? await readAssistantReply(response, delta => {
+                    controller.signal.throwIfAborted();
+                    streamed += delta;
+                    loadingMessage.querySelector("span").textContent = streamed;
+                    messages.scrollTop = messages.scrollHeight;
+                }) : {};
+                controller.signal.throwIfAborted();
 
                 loadingMessage.remove();
 
                 if (response.status === 429) {
                     addMessage("assistant", copy.rateLimit);
-                    return;
+                    return { error: copy.rateLimit };
                 }
 
                 if (response.status === 503) {
                     addMessage("assistant", copy.unavailable);
-                    return;
+                    return { error: copy.unavailable };
                 }
 
                 if (payload.unavailable) {
                     retryButton.hidden = false;
                     setState("error");
                     addMessage("assistant", copy.unavailable);
-                    return;
+                    return { error: copy.unavailable };
                 }
 
                 if (!response.ok || typeof payload.answer !== "string") {
                     retryButton.hidden = false;
                     setState("error");
                     addMessage("assistant", copy.error);
-                    return;
+                    return { error: copy.error };
                 }
 
                 lastAnswer = payload.answer;
                 const display = payload.confidence === "reference"
                     ? words("Portfolio excerpt · AI unavailable", "مقتطف من الملف · الذكاء الاصطناعي غير متاح") + "\n\n" + payload.answer
                     : payload.answer;
-                addMessage("assistant", display, Array.isArray(payload.sources) ? payload.sources : [], payload.navigation);
+                const reply = addMessage("assistant", display, Array.isArray(payload.sources) ? payload.sources : [], payload.navigation);
+                if (["general", "guide"].includes(payload.confidence)) {
+                    const label = document.createElement("small");
+                    label.className = "assistant-reply-kind";
+                    label.textContent = payload.confidence === "general" ? words("General technical knowledge", "معلومة تقنية عامة") : words("Portfolio guide", "دليل الملف");
+                    reply.prepend(label);
+                }
+                if (voiceTurn) {
+                    // Only a validated command moves to another page automatically. Explanations
+                    // point to a cited project when the listener has enabled the tour.
+                    const command = payload.confidence === "navigation" && reply.querySelector(".assistant-action");
+                    const cited = call.tourEnabled && reply.querySelector('.assistant-sources a[href*="/work/"]');
+                    const url = guide.destination((command || cited)?.href);
+                    if (url) {
+                        url.search = ar ? "?lang=ar" : "";
+                        call.dock();
+                        void guide.go(url.href, { overview: !command });
+                    }
+                }
                 if (payload.confidence !== "navigation") {
                     conversation.push(
                         { role: "user", content: question },
-                        { role: "assistant", content: payload.answer }
+                        { role: "assistant", content: payload.answer, ...historySources(payload.sources) }
                     );
                     if (conversation.length > 6) conversation.splice(0, conversation.length - 6);
                 }
+                setState("completed");
+                const spokenPrefix = lastLanguage === "ar" ? "المساعد الحي غير متاح. أقرأ من الملف المنشور. " : "Live AI is unavailable. From the published portfolio. ";
+                return { speech: (payload.confidence === "reference" ? spokenPrefix : "") + payload.answer };
             } catch {
                 loadingMessage.remove();
                 setState(cancelled ? "available" : "error");
@@ -495,12 +612,18 @@
             } finally {
                 window.clearTimeout(timeout);
                 pending = false;
+                call.setBusy(false);
                 requestController = undefined;
                 cancelButton.hidden = true;
                 input.disabled = false;
                 sendButton.disabled = false;
-                if (!panel.hidden) input.focus();
+                if (!panel.hidden && !voiceTurn) input.focus();
             }
+        }
+
+        function historySources(sources) {
+            const ids = Array.isArray(sources) ? sources.map(s => s?.id).filter(id => typeof id === "string").slice(0, 3) : [];
+            return ids.length ? { sourceIds: ids } : {};
         }
 
         launcher.addEventListener("click", () => togglePanel());
@@ -519,6 +642,8 @@
         panel.addEventListener("keydown", (event) => {
             if (event.key === "Escape") {
                 event.preventDefault();
+                event.stopPropagation();
+                if (menu.open) { menu.open = false; menuToggle.focus(); return; }
                 closePanel();
             }
         });
@@ -546,17 +671,18 @@
         root.openAssistant = openPanel;
         root.closeAssistant = closePanel;
         root.refreshAssistantContext = refreshAssistantContext;
-        disposeActiveContext = () => sectionObserver?.disconnect();
+        disposeActiveContext = () => { sectionObserver?.disconnect(); call.dispose(); guide.clear(); stopVoice(); };
         refreshAssistantContext();
     }
 
-    async function readAssistantReply(response) {
+    async function readAssistantReply(response, onDelta) {
         if (!response.headers.get("content-type")?.startsWith("application/x-ndjson")) {
             return response.json();
         }
 
         const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
         let buffer = "";
+        let textLength = 0;
         try {
             for (;;) {
                 const { value, done } = await reader.read();
@@ -567,6 +693,11 @@
                 while ((end = buffer.indexOf("\n")) >= 0) {
                     const event = JSON.parse(buffer.slice(0, end));
                     buffer = buffer.slice(end + 1);
+                    if (event.stage === "delta" && typeof event.text === "string") {
+                        textLength += event.text.length;
+                        if (textLength > 12000) throw new Error("Assistant text exceeded its limit");
+                        onDelta(event.text);
+                    }
                     if (event.stage === "complete" && event.reply) return event.reply;
                     if (event.stage === "unavailable") return { unavailable: true };
                 }

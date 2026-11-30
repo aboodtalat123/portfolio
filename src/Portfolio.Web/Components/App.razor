@@ -44,6 +44,9 @@
     <link rel="stylesheet" href="@Assets["app.css"]" />
     <link rel="stylesheet" href="@Assets["Portfolio.Web.styles.css"]" />
     <link rel="stylesheet" href="@Assets["editorial.css"]" />
+    <link rel="stylesheet" href="@Assets["messenger.css"]" />
+    <link rel="stylesheet" href="@Assets["guide-character.css"]" />
+    <link rel="stylesheet" href="@Assets["scroll-companion.css"]" />
     <ImportMap />
     <HeadOutlet />
 </head>
@@ -52,7 +55,11 @@
     <Routes />
     <ReconnectModal />
     <div id="portfolio-ai-host" data-permanent></div>
+    <div id="portfolio-scroll-companion" class="scroll-companion" aria-hidden="true" data-permanent hidden></div>
     <script src="@Assets["theme.js"]"></script>
+    <script src="@Assets["voice-call.js"]"></script>
+    <script src="@Assets["portfolio-guide.js"]"></script>
+    <script src="@Assets["scroll-companion.js"]"></script>
     <script src="@Assets["portfolio-assistant.js"]"></script>
     <script src="@Assets["_framework/blazor.web.js"]"></script>
 </body>

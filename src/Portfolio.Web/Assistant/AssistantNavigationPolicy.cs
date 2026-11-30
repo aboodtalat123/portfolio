@@ -19,6 +19,7 @@ public static partial class AssistantNavigationPolicy
         var command = NavigationCommand().Match(request.Question);
         if (!command.Success) return null;
         var value = command.Groups["target"].Value.Trim().TrimEnd('.', '!', '؟', '?').ToLowerInvariant();
+        value = ProjectPrefix().Replace(value, "");
         var query = request.Language == "ar" ? "?lang=ar" : "";
 
         if (value is "cv" or "the cv" or "the technical cv" or "my cv" or "resume" or "résumé" or "السيرة" or "السيرة الذاتية")
@@ -35,17 +36,20 @@ public static partial class AssistantNavigationPolicy
             value == item.Title.ToLowerInvariant() || value == item.Slug);
         project ??= value switch
         {
-            "siteaware" or "ذكائك" => Editorial.Work[0],
+            "siteaware" or "ذكائك" or "سايت أوير" or "سايت اوير" => Editorial.Work[0],
             "tebiha" or "تبيها" or "novixa" => Editorial.Work[1],
             "dr solution" or "دكتور سولوشن" => Editorial.Work[2],
             "level up" or "ليفيل اب" => Editorial.Work[3],
             "wesal" or "mabrouk" or "وصال" or "مبروك" => Editorial.Work[4],
-            "fairaid" => Editorial.Work[5],
+            "fairaid" or "فير إيد" or "فير ايد" => Editorial.Work[5],
             _ => null
         };
         return project is null ? null : new("openProject", project.Path + query, project.Title);
     }
 
-    [GeneratedRegex(@"^(?:open|show(?: me)?|go to|take me to|افتح|أرني|اذهب إلى)\s+(?<target>.+)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(?:open|show(?: me)?|go to|take me to|افتح(?:لي)?|أرني|ورّ?يني|فرجيني|فرّجيني|ودّ?يني (?:على|إلى|الى)|انزل (?:على|لقسم)|اذهب إلى)\s+(?<target>.+)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex NavigationCommand();
+
+    [GeneratedRegex(@"^(?:مشروع|صفحة|قسم|the project|project)\s+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ProjectPrefix();
 }

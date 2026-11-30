@@ -12,6 +12,8 @@ public sealed class AssistantChatRequest
 
     public string? PageContext { get; init; }
 
+    public bool VoiceCall { get; init; }
+
     public IReadOnlyList<AssistantConversationTurn>? History { get; init; }
 }
 
@@ -20,6 +22,8 @@ public sealed class AssistantConversationTurn
     public string? Role { get; init; }
 
     public string? Content { get; init; }
+
+    public IReadOnlyList<string>? SourceIds { get; init; }
 }
 
 public sealed record AssistantSource(
@@ -41,7 +45,8 @@ public sealed record AssistantKnowledgeDocument(
 
 public sealed record AssistantKnowledgeContext(
     string Language,
-    IReadOnlyList<AssistantKnowledgeDocument> Documents);
+    IReadOnlyList<AssistantKnowledgeDocument> Documents,
+    bool IsGeneral = false);
 
 public sealed record ValidatedAssistantRequest(
     string Question,
@@ -49,7 +54,8 @@ public sealed record ValidatedAssistantRequest(
     string Path,
     string Section,
     string PageContext,
-    IReadOnlyList<AssistantConversationTurn> History);
+    IReadOnlyList<AssistantConversationTurn> History,
+    bool VoiceCall = false);
 
 public sealed record PortfolioAssistantResult(
     string Answer,
@@ -63,6 +69,12 @@ public sealed class PortfolioAssistantOptions
     public string ApiKey { get; set; } = string.Empty;
 
     public string Model { get; set; } = DefaultModel;
+
+    public string GroqApiKey { get; set; } = string.Empty;
+
+    public string GroqModel { get; set; } = string.Empty;
+
+    public bool GroqConfigured => !string.IsNullOrWhiteSpace(GroqApiKey) && !string.IsNullOrWhiteSpace(GroqModel);
 
     public int DailyRequestLimit { get; set; } = 150;
 }

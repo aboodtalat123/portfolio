@@ -1,0 +1,104 @@
+.scroll-companion {
+    --portrait: url("/media/portrait.webp");
+    --guide-scale: 1;
+    --rig-scale: 1;
+    --tug: 1;
+    position: fixed;
+    z-index: 18;
+    direction: ltr;
+    width: calc(66px * var(--rig-scale));
+    height: calc(112px * var(--rig-scale));
+    overflow: clip;
+    pointer-events: none;
+    user-select: none;
+    contain: layout paint;
+}
+.scroll-companion[hidden] { display: none; }
+.scroll-companion[data-direction="up"] { --tug: -1; }
+.scroll-rig {
+    position: relative;
+    width: 66px;
+    height: 112px;
+    transform-origin: top left;
+    transform: scale(var(--rig-scale));
+}
+.scroll-rig::before {
+    content: "";
+    position: absolute;
+    top: 1px;
+    left: 1px;
+    width: 24px;
+    height: 7px;
+    border-radius: 2px 2px 75% 25%;
+    background: repeating-linear-gradient(93deg,#426bb6 0 2px,#b8d2ff 4px,#7197db 7px);
+    transform-origin: top;
+    animation: scroll-hem .48s ease-in-out infinite alternate;
+}
+.scroll-rig .guide-character {
+    position: absolute;
+    top: 20px;
+    left: 5px;
+    transform-origin: 25% 65%;
+    animation: scroll-brace .48s ease-in-out infinite alternate;
+}
+.scroll-rig .guide-arm {
+    --shoulder: 102deg;
+    --elbow: -13deg;
+    animation: scroll-pull .48s ease-in-out infinite alternate;
+}
+.scroll-rig .guide-arm + .guide-arm { --shoulder: 43deg; --elbow: 12deg; }
+.scroll-rig .guide-leg { transform: rotate(9deg); }
+.scroll-rig .guide-leg + .guide-leg { transform: rotate(-14deg); }
+.scroll-rig .guide-shadow { display: none; }
+.scroll-rope {
+    position: absolute;
+    top: 4px;
+    left: 4.3px;
+    width: 3px;
+    height: 65px;
+    border-radius: 3px;
+    background: repeating-linear-gradient(154deg,#a1c1ff 0 2px,#214e98 2.3px 3.8px);
+    box-shadow: .7px 0 .6px #13396250;
+    transform-origin: top;
+    animation: scroll-line .48s ease-in-out infinite alternate;
+}
+.scroll-rope::before {
+    content: "";
+    position: absolute;
+    top: -2px;
+    left: -2.2px;
+    width: 7px;
+    height: 4px;
+    border-radius: 50%;
+    border: 1.2px solid var(--v2-accent);
+    background: var(--v2-bg);
+}
+.scroll-rope::after {
+    content: "";
+    position: absolute;
+    left: -1px;
+    bottom: -1.5px;
+    width: 5px;
+    height: 7px;
+    border-radius: 45% 45% 70% 70%;
+    background: linear-gradient(90deg,#25418a,#8eadfb 58%,#4a63a6);
+}
+@keyframes scroll-brace {
+    from { transform: translateY(calc(-2.5px * var(--tug))) rotate(calc(-2deg * var(--tug))); }
+    to { transform: translateY(calc(2.5px * var(--tug))) rotate(calc(2deg * var(--tug))); }
+}
+@keyframes scroll-line {
+    from { transform: scaleY(calc(1 - .04 * var(--tug))) rotate(calc(1deg * var(--tug))); }
+    to { transform: scaleY(calc(1 + .04 * var(--tug))) rotate(calc(-1deg * var(--tug))); }
+}
+@keyframes scroll-hem {
+    from { transform: scaleY(calc(1 - .2 * var(--tug))); }
+    to { transform: scaleY(calc(1 + .2 * var(--tug))); }
+}
+@keyframes scroll-pull {
+    from { transform: rotate(calc(var(--shoulder) + 6deg * var(--tug))); }
+    to { transform: rotate(calc(var(--shoulder) - 6deg * var(--tug))); }
+}
+@media (prefers-reduced-motion: reduce), print {
+    .scroll-companion { display: none !important; }
+}

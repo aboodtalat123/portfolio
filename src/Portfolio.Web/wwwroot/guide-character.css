@@ -1,0 +1,131 @@
+/* Both photographic pieces use the same scale and alignment in the approved
+   820 × 779 portrait. The clip follows the actual hair, ears, jaw and neck. */
+.portfolio-guide {
+    --guide-scale: 1;
+    --portrait: url("/media/portrait.webp");
+    position: fixed;
+    z-index: 92;
+    width: calc(66px * var(--guide-scale));
+    height: calc(88px * var(--guide-scale));
+    pointer-events: none;
+    direction: ltr;
+}
+.portfolio-guide[data-size="large"] { --guide-scale: 1.3; }
+.portfolio-guide[hidden] { display: none; }
+.guide-character {
+    position: relative;
+    width: 66px;
+    height: 88px;
+    scale: var(--guide-scale);
+    transform-origin: left top;
+    filter: drop-shadow(0 .7px .65px #08122252);
+}
+.guide-character i { position: absolute; display: block; }
+.guide-shadow {
+    left: 15px; bottom: .5px; width: 37px; height: 3.4px;
+    background: radial-gradient(ellipse, #0816263b 6%, transparent 72%);
+}
+.guide-face {
+    z-index: 4;
+    left: 23.56px; top: 2.7px; width: 18.72px; height: 31.67px;
+    background: var(--portrait) -20.57px -3.26px / 60.68px 57.65px no-repeat;
+    clip-path: polygon(49% 0%, 62% 1%, 75% 4%, 82% 8%, 88% 15%, 91% 22%, 92% 31%, 91% 38%, 90% 40%, 93% 38%, 96% 38%, 98% 38%, 100% 41%, 99% 44%, 96% 51%, 95% 55%, 93% 58%, 91% 59%, 88% 57%, 86% 60%, 85% 65%, 83% 71%, 82% 79%, 84% 85%, 80% 91%, 70% 97%, 58% 100%, 47% 100%, 34% 97%, 25% 92%, 20% 87%, 19% 78%, 18% 71%, 17% 66%, 15% 62%, 13% 59%, 9% 59%, 6% 58%, 4% 55%, 2% 49%, 0% 43%, 1% 41%, 3% 40%, 6% 42%, 7% 43%, 6% 37%, 6% 31%, 6% 25%, 6% 20%, 8% 14%, 13% 10%, 20% 7%, 27% 4%, 37% 2%);
+}
+.guide-jacket {
+    z-index: 3;
+    left: 15px; top: 22.8px; width: 36px; height: 32.5px;
+    clip-path: polygon(0 24%, 14% 18%, 30% 11%, 35% 4%, 41% 0, 59% 0,
+        65% 4%, 70% 11%, 86% 18%, 100% 24%, 92% 56%, 88% 97%,
+        76% 99%, 57% 95%, 49% 98%, 23% 100%, 12% 97%, 9% 56%);
+}
+/* The laptop occludes the original right sleeve. The clear side supplies
+   both overshirt panels with the original collar, buttons and black tee. */
+.guide-jacket::before, .guide-jacket::after {
+    content: "";
+    position: absolute;
+    top: 0; bottom: 0; width: 50%;
+    background: var(--portrait) -12px -23.37px / 60.68px 57.65px no-repeat;
+}
+.guide-jacket::before { left: 0; }
+.guide-jacket::after { right: 0; transform: scaleX(-1); }
+.guide-arm {
+    --shoulder: 10deg;
+    --elbow: -4deg;
+    z-index: 2;
+    width: 8px; height: 14px; left: 13.7px; top: 28.5px;
+    transform-origin: 50% 3px;
+    transform: rotate(var(--shoulder));
+    border-radius: 65% 42% 32% 45%;
+    background: linear-gradient(100deg, #34383b, #141a1d 60%, #0e1316);
+}
+.guide-arm + .guide-arm {
+    --shoulder: -10deg;
+    --elbow: 4deg;
+    left: 44.3px;
+}
+.guide-arm::before, .guide-arm::after, .guide-leg::before, .guide-leg::after {
+    content: ""; display: block; position: absolute;
+}
+.guide-arm::before {
+    left: .8px; top: 10px; width: 6.4px; height: 11.4px;
+    transform: rotate(var(--elbow));
+    transform-origin: top;
+    border-radius: 38% 32% 16% 20%;
+    background: linear-gradient(90deg, #1e2529, #32393b 30%, #171e21 78%);
+    box-shadow: inset 0 -1.3px #101719;
+}
+.guide-arm::after {
+    left: 1.3px; top: 20.6px; width: 5.7px; height: 5.5px;
+    border-radius: 24% 50% 44% 52%;
+    background: linear-gradient(102deg, #b76f50, #de9973 42%, #c78260);
+}
+.guide-leg {
+    z-index: 1;
+    left: 21px; top: 51px; width: 10.8px; height: 31.5px;
+    transform-origin: 50% 2px;
+    transform: rotate(3.5deg);
+    border-radius: 3px 3px 2.8px 1.5px;
+    background: linear-gradient(98deg, #343b43, #454d55 32%, #363e46 62%, #252c32);
+    box-shadow: inset 0 -1.5px #272e34;
+}
+.guide-leg + .guide-leg { left: 33.4px; transform: rotate(-4deg); }
+.guide-leg::before {
+    left: 3px; bottom: 0; height: 49%; width: 1px;
+    background: linear-gradient(transparent, #91a1ad42);
+    transform: rotate(3deg);
+}
+.guide-leg::after {
+    left: -2px; bottom: -3.5px; width: 13px; height: 5.8px;
+    border-radius: 62% 27% 23% 20%;
+    background: linear-gradient(164deg, #61676c 9%, #a2a6a7 35%, #72797c 66%);
+    box-shadow: inset 0 -1.35px #d2d5d4, 0 .55px #4c555b;
+}
+.guide-leg + .guide-leg::after { left: -.1px; transform: scaleX(-1); }
+.portfolio-guide[data-pose="lift"] .guide-arm { --shoulder: 147deg; }
+.portfolio-guide[data-pose="lift"] .guide-arm + .guide-arm { --shoulder: -147deg; }
+.portfolio-guide[data-pose="point"][data-aim="up"] .guide-arm,
+.portfolio-guide[data-pose="point"]:not([data-aim]) .guide-arm { --shoulder: 144deg; }
+.portfolio-guide[data-pose="point"][data-aim="down"] .guide-arm { --shoulder: 34deg; }
+.portfolio-guide[data-pose="point"][data-aim="right"] .guide-arm + .guide-arm { --shoulder: -87deg; }
+.portfolio-guide[data-pose="point"][data-aim="left"] .guide-arm:not(.guide-arm + .guide-arm) { --shoulder: 87deg; }
+.guide-pointer {
+    position: absolute;
+    left: 22%; top: 2%; width: 5px; height: 5px;
+    border: solid var(--v2-accent); border-width: 1.5px 0 0 1.5px;
+    transform: rotate(45deg);
+}
+.portfolio-guide[data-pose="lift"] .guide-pointer,
+.portfolio-guide[data-pose="walk"] .guide-pointer { display: none; }
+.portfolio-guide[data-aim="down"] .guide-pointer { top: auto; bottom: 0; transform: rotate(225deg); }
+.portfolio-guide[data-aim="right"] .guide-pointer { left: auto; right: -1%; top: 34%; transform: rotate(135deg); }
+.portfolio-guide[data-aim="left"] .guide-pointer { left: -1%; top: 34%; transform: rotate(-45deg); }
+@media (prefers-reduced-motion: no-preference) {
+    .portfolio-guide[data-pose="walk"] .guide-character { animation: guide-footfall .26s ease-in-out infinite alternate; }
+    .portfolio-guide[data-pose="walk"] .guide-leg { animation: guide-stride .26s ease-in-out infinite alternate; }
+    .portfolio-guide[data-pose="walk"] .guide-arm { animation: guide-swing .26s ease-in-out infinite alternate-reverse; }
+    .portfolio-guide[data-pose="walk"] .guide-leg + .guide-leg { animation-direction: alternate-reverse; }
+    .portfolio-guide[data-pose="walk"] .guide-arm + .guide-arm { animation-direction: alternate; }
+}
+@keyframes guide-footfall { to { transform: translateY(-1.8px); } }
+@keyframes guide-stride { from { transform: rotate(-12deg); } to { transform: rotate(15deg); } }
+@keyframes guide-swing { from { transform: rotate(-9deg); } to { transform: rotate(13deg); } }

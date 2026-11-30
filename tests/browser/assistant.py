@@ -28,6 +28,7 @@ with sync_playwright() as p:
 
     page.get_by_role("button",name="Retry").click()
     expect(page.locator(".assistant-sources a").last).to_have_attribute("href",base + "/work/siteaware-ai#engineering")
+    page.locator(".messenger-menu summary").click()
     page.get_by_role("button",name="Clear chat").click()
     expect(page.locator(".assistant-message")).to_have_count(1)
     page.route("**/api/assistant/chat", lambda route: route.fulfill(json={

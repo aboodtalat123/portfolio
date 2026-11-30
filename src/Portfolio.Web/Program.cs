@@ -36,14 +36,17 @@ builder.Services.Configure<PortfolioAssistantOptions>(options =>
         model = builder.Configuration["GEN_MODEL"];
     }
     options.Model = model ?? PortfolioAssistantOptions.DefaultModel;
+    options.GroqApiKey = builder.Configuration["PortfolioAssistant:GroqApiKey"] ?? string.Empty;
+    options.GroqModel = builder.Configuration["PortfolioAssistant:GroqModel"] ?? string.Empty;
     options.DailyRequestLimit = Math.Clamp(builder.Configuration.GetValue("PortfolioAssistant:DailyRequestLimit", 150), 0, 1000);
 });
 builder.Services.AddScoped<IPortfolioKnowledgeService, PortfolioKnowledgeService>();
+builder.Services.AddSingleton<PortfolioAssistantBudget>();
 builder.Services.AddHttpClient<IPortfolioAssistantService, GeminiPortfolioAssistant>(client =>
 {
     client.BaseAddress = new Uri("https://generativelanguage.googleapis.com/");
     client.Timeout = TimeSpan.FromSeconds(25);
-});
+}).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false });
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -107,7 +110,7 @@ app.MapGet("/api/health", (IOptions<PortfolioAssistantOptions> assistantOptions)
     status = "ok",
     application = "ABD ALRAHMAN TALAT ABUSALEM Portfolio",
     framework = ".NET 10",
-    assistant = string.IsNullOrWhiteSpace(assistantOptions.Value.ApiKey)
+    assistant = string.IsNullOrWhiteSpace(assistantOptions.Value.ApiKey) && !assistantOptions.Value.GroqConfigured
         ? "not_configured"
         : "ready"
 }));
