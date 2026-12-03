@@ -175,9 +175,10 @@ window.createPortfolioGuide = function (host) {
         };
         if (changesPage && !reducedMotion.matches && document.startViewTransition) {
             guide.dataset.pose = "lift";
+            guide.dataset.size = "arrival";
             guide.hidden = false;
-            guide.style.left = Math.round(innerWidth * .5 - 34) + "px";
-            guide.style.top = Math.round(innerHeight - 102) + "px";
+            guide.style.left = Math.round((innerWidth - guide.offsetWidth) / 2) + "px";
+            guide.style.top = Math.round(innerHeight - guide.offsetHeight - 14) + "px";
             document.documentElement.classList.add("guide-lifting");
             document.documentElement.classList.toggle("guide-project-door", projects.has(slug));
             const animation = document.startViewTransition(arrive);
