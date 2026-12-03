@@ -14,6 +14,7 @@ window.createPortfolioVoiceCall = function ({ panel, words, ask, cancelAnswer, s
             <select data-voice-language aria-label="${words("Call language", "لغة المكالمة")}">
                 <option value="ar-PS" lang="ar">العربية</option><option value="en-US" lang="en">English</option>
             </select>
+            <select data-voice-output aria-label="${words("Assistant voice", "صوت المساعد")}" hidden></select>
             <p id="voice-notice">${words("Your browser’s speech service processes the microphone. Final questions go to the assistant.", "تعالج خدمة الصوت في متصفحك كلامك، ويُرسل نصّ سؤالك للمساعد عند انتهاء دورك.")}</p>
             <label class="guide-permission"><input type="checkbox" data-voice-tour>${words("Point out projects as we talk", "أشِر إلى المشاريع أثناء الشرح")}</label>
         </div>
@@ -54,6 +55,7 @@ window.createPortfolioVoiceCall = function ({ panel, words, ask, cancelAnswer, s
     const start = find("[data-voice-call]");
     const end = find("[data-voice-end]");
     const language = find("[data-voice-language]");
+    const outputVoice = find("[data-voice-output]");
     const mute = find("[data-voice-mute]");
     const interrupt = find("[data-voice-interrupt]");
     const status = find("[data-voice-status]");
@@ -64,7 +66,7 @@ window.createPortfolioVoiceCall = function ({ panel, words, ask, cancelAnswer, s
     let watchdog = 0;
     let busy = false;
 
-    function selectedVoice() {
+    function availableVoices() {
         const locale = language.value.toLowerCase();
         const prefix = locale.split("-")[0];
         const candidates = (synthesis?.getVoices() ?? []).filter(voice =>
@@ -75,7 +77,22 @@ window.createPortfolioVoiceCall = function ({ panel, words, ask, cancelAnswer, s
                 + (/natural|neural|enhanced|premium/i.test(voice.name) ? 2 : 0)
                 + (voice.localService ? 1 : 0);
         }
-        return candidates.sort((a, b) => score(b) - score(a))[0];
+        return candidates.sort((a, b) => score(b) - score(a));
+    }
+
+    function selectedVoice() {
+        const voices = availableVoices();
+        return voices.find(voice => voice.voiceURI === outputVoice.value && outputVoice.value) ?? voices[0];
+    }
+
+    function updateVoiceChoices() {
+        if (session) return;
+        const selection = outputVoice.value;
+        const voices = availableVoices().filter(voice => voice.voiceURI);
+        outputVoice.replaceChildren(new Option(words("Automatic voice", "اختيار الصوت تلقائيًا"), ""),
+            ...voices.map(voice => new Option(voice.name, voice.voiceURI)));
+        outputVoice.value = voices.some(voice => voice.voiceURI === selection) ? selection : "";
+        outputVoice.hidden = voices.length < 2;
     }
 
     function availability() {
@@ -268,14 +285,14 @@ window.createPortfolioVoiceCall = function ({ panel, words, ask, cancelAnswer, s
         expand.hidden = true;
         end.focus();
     });
-    const voicesChanged = () => refresh();
+    const voicesChanged = () => { updateVoiceChoices(); refresh(); };
     const hidden = () => { if (document.hidden) hangUp(); };
     const leave = () => hangUp();
     language.addEventListener("change", voicesChanged);
     synthesis?.addEventListener("voiceschanged", voicesChanged);
     document.addEventListener("visibilitychange", hidden);
     window.addEventListener("pagehide", leave);
-    refresh();
+    voicesChanged();
     return {
         hangUp,
         get tourEnabled() { return !!session && find("[data-voice-tour]").checked; },
