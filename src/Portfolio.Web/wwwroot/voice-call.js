@@ -255,6 +255,8 @@ window.createPortfolioVoiceCall = function ({ panel, words, ask, cancelAnswer, s
             mark("speaking", words("Preparing audio…", "جارٍ تحضير الصوت…"));
             const attempt = new AbortController();
             cloudPlayback = attempt;
+            const timeout = setTimeout(() => attempt.abort(new DOMException("Audio timed out", "TimeoutError")),
+                Math.max(16000, 8000 + text.length * 160));
             let url;
             let audio;
             try {
@@ -276,8 +278,10 @@ window.createPortfolioVoiceCall = function ({ panel, words, ask, cancelAnswer, s
                 if (session === call && cloudPlayback === attempt) listen(call);
                 return;
             } catch {
-                if (attempt.signal.aborted || session !== call) return;
+                if (session !== call || cloudPlayback !== attempt) return;
+                if (audio?.currentTime > 0) { listen(call); return; }
             } finally {
+                clearTimeout(timeout);
                 audio?.pause();
                 if (url) URL.revokeObjectURL(url);
                 if (cloudPlayback === attempt) cloudPlayback = undefined;
