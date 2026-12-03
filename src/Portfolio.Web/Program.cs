@@ -38,6 +38,7 @@ builder.Services.Configure<PortfolioAssistantOptions>(options =>
     options.Model = model ?? PortfolioAssistantOptions.DefaultModel;
     options.GroqApiKey = builder.Configuration["PortfolioAssistant:GroqApiKey"] ?? string.Empty;
     options.GroqModel = builder.Configuration["PortfolioAssistant:GroqModel"] ?? string.Empty;
+    options.GroqOnly = builder.Configuration.GetValue<bool>("PortfolioAssistant:GroqOnly");
     options.DailyRequestLimit = Math.Clamp(builder.Configuration.GetValue("PortfolioAssistant:DailyRequestLimit", 150), 0, 1000);
 });
 builder.Services.AddScoped<IPortfolioKnowledgeService, PortfolioKnowledgeService>();
@@ -110,7 +111,7 @@ app.MapGet("/api/health", (IOptions<PortfolioAssistantOptions> assistantOptions)
     status = "ok",
     application = "ABD ALRAHMAN TALAT ABUSALEM Portfolio",
     framework = ".NET 10",
-    assistant = string.IsNullOrWhiteSpace(assistantOptions.Value.ApiKey) && !assistantOptions.Value.GroqConfigured
+    assistant = !assistantOptions.Value.GeminiEnabled && !assistantOptions.Value.GroqConfigured
         ? "not_configured"
         : "ready"
 }));

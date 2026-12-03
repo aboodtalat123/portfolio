@@ -31,7 +31,7 @@ public sealed class GeminiPortfolioAssistant(
                 request.Language, request.Path, request.Section, cancellationToken);
         }
 
-        if (context.Documents.Count == 0 || (string.IsNullOrWhiteSpace(settings.ApiKey) && !settings.GroqConfigured))
+        if (context.Documents.Count == 0 || (!settings.GeminiEnabled && !settings.GroqConfigured))
         {
             return ReferenceResult(context, request.Question);
         }
@@ -103,7 +103,7 @@ public sealed class GeminiPortfolioAssistant(
     private async Task<string> GenerateAsync((string System, string User) prompt,
         PortfolioAssistantOptions settings, CancellationToken cancellationToken)
     {
-        if (!string.IsNullOrWhiteSpace(settings.ApiKey))
+        if (settings.GeminiEnabled)
         {
             using var gemini = new HttpRequestMessage(HttpMethod.Post,
                 $"v1beta/models/{Uri.EscapeDataString(settings.Model)}:streamGenerateContent?alt=sse");
@@ -133,7 +133,7 @@ public sealed class GeminiPortfolioAssistant(
         });
         using var groqResponse = await SendBudgetedAsync(groq, settings.DailyRequestLimit, cancellationToken);
         if (!groqResponse.IsSuccessStatusCode)
-            throw new PortfolioAssistantUnavailableException("The secondary provider is unavailable.");
+            throw new PortfolioAssistantUnavailableException("Groq is unavailable.");
 
         await groqResponse.Content.LoadIntoBufferAsync(48 * 1024, cancellationToken);
         await using var groqStream = await groqResponse.Content.ReadAsStreamAsync(cancellationToken);

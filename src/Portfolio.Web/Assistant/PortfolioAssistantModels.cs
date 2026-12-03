@@ -73,6 +73,9 @@ public sealed class PortfolioAssistantOptions
     public string GroqApiKey { get; set; } = string.Empty;
 
     public string GroqModel { get; set; } = string.Empty;
+    public bool GroqOnly { get; set; }
+
+    public bool GeminiEnabled => !GroqOnly && !string.IsNullOrWhiteSpace(ApiKey);
 
     public bool GroqConfigured => !string.IsNullOrWhiteSpace(GroqApiKey) && !string.IsNullOrWhiteSpace(GroqModel);
 
