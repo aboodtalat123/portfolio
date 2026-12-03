@@ -94,6 +94,8 @@ public sealed class AssistantStreamTests
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
+        builder.Services.AddHttpClient();
+        builder.Services.AddSingleton<AzureCallSpeech>();
         builder.Services.AddSingleton<IPortfolioAssistantService>(_ => new GeminiPortfolioAssistant(
             new HttpClient(provider, disposeHandler: false) { BaseAddress = new Uri("https://fixture.invalid/") },
             new PortfolioKnowledgeService(), Options.Create(new PortfolioAssistantOptions { ApiKey = "fixture" }),

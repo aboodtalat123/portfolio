@@ -43,6 +43,9 @@ builder.Services.Configure<PortfolioAssistantOptions>(options =>
 });
 builder.Services.AddScoped<IPortfolioKnowledgeService, PortfolioKnowledgeService>();
 builder.Services.AddSingleton<PortfolioAssistantBudget>();
+builder.Services.AddSingleton<AzureCallSpeech>();
+builder.Services.AddHttpClient("azure-call-speech")
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false });
 builder.Services.AddHttpClient<IPortfolioAssistantService, GeminiPortfolioAssistant>(client =>
 {
     client.BaseAddress = new Uri("https://generativelanguage.googleapis.com/");

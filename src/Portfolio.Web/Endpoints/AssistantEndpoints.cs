@@ -13,6 +13,9 @@ public static class AssistantEndpoints
     public static IEndpointRouteBuilder MapPortfolioAssistantEndpoints(
         this IEndpointRouteBuilder endpoints)
     {
+        endpoints.MapGet("/api/assistant/speech", (AzureCallSpeech speech) => Results.Ok(new { enabled = speech.Enabled }));
+        endpoints.MapPost("/api/assistant/speech", HandleSpeechAsync)
+            .DisableAntiforgery().RequireRateLimiting("portfolio-assistant");
         endpoints.MapPost(
                 "/api/assistant/chat",
                 HandleChatAsync)
@@ -21,6 +24,28 @@ public static class AssistantEndpoints
             .WithName("PortfolioAssistantChat");
 
         return endpoints;
+    }
+
+    private static async Task<IResult> HandleSpeechAsync(HttpContext context, AzureCallSpeech speech, CancellationToken cancellationToken)
+    {
+        if (!IsSameOriginRequest(context.Request)) return Results.StatusCode(403);
+        if (!speech.Enabled) return Results.StatusCode(503);
+        if (!context.Request.HasJsonContentType()) return Results.StatusCode(415);
+        var (request, error) = await ReadRequestAsync(context.Request, cancellationToken);
+        if (error == "request_too_large") return Results.StatusCode(413);
+        if (request?.Question?.Trim() is not { Length: > 0 and <= 700 } text || text.Any(char.IsControl))
+            return Results.BadRequest();
+
+        context.Response.Headers.CacheControl = "no-store";
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(TimeSpan.FromSeconds(6));
+        try
+        {
+            var audio = await speech.SpeakAsync(text, deadline.Token);
+            return audio is { Length: > 0 } ? Results.File(audio, "audio/mpeg") : Results.StatusCode(503);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) { return Results.StatusCode(503); }
+        catch (HttpRequestException) { return Results.StatusCode(503); }
     }
 
     private static async Task<IResult> HandleChatAsync(
