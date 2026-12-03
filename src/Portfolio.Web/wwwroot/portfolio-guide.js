@@ -178,7 +178,9 @@ window.createPortfolioGuide = function (host) {
             guide.dataset.size = "arrival";
             guide.hidden = false;
             guide.style.left = Math.round((innerWidth - guide.offsetWidth) / 2) + "px";
-            guide.style.top = Math.round(innerHeight - guide.offsetHeight - 14) + "px";
+            const dock = host.querySelector(".voice-docked:not([hidden])");
+            const floor = dock?.getBoundingClientRect().top ?? innerHeight;
+            guide.style.top = Math.round(Math.max(0, floor - guide.offsetHeight - 14)) + "px";
             document.documentElement.classList.add("guide-lifting");
             document.documentElement.classList.toggle("guide-project-door", projects.has(slug));
             const animation = document.startViewTransition(arrive);
