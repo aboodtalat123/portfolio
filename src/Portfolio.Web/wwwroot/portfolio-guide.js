@@ -48,7 +48,7 @@ window.createPortfolioGuide = function (host) {
         delete guide.dataset.size;
         transition?.skipTransition();
         transition = null;
-        document.documentElement.classList.remove("guide-lifting");
+        document.documentElement.classList.remove("guide-lifting", "guide-project-door");
         window.removeEventListener("resize", reposition);
         window.removeEventListener("scroll", position);
     }
@@ -179,11 +179,12 @@ window.createPortfolioGuide = function (host) {
             guide.style.left = Math.round(innerWidth * .5 - 34) + "px";
             guide.style.top = Math.round(innerHeight - 102) + "px";
             document.documentElement.classList.add("guide-lifting");
+            document.documentElement.classList.toggle("guide-project-door", projects.has(slug));
             const animation = document.startViewTransition(arrive);
             transition = animation;
             await animation.finished.catch(() => {});
             if (transition === animation) {
-                document.documentElement.classList.remove("guide-lifting");
+                document.documentElement.classList.remove("guide-lifting", "guide-project-door");
                 transition = null;
                 if (!target) clear();
             }
