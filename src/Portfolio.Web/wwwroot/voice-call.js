@@ -73,8 +73,10 @@ window.createPortfolioVoiceCall = function ({ panel, words, ask, cancelAnswer, s
             voice.lang.toLowerCase().replaceAll("_", "-").split("-")[0] === prefix);
         function score(voice) {
             const lang = voice.lang.toLowerCase().replaceAll("_", "-");
-            return (lang === locale ? 8 : /ar-(jo|lb|sy)/.test(lang) ? 4 : 0)
-                + (/natural|neural|enhanced|premium/i.test(voice.name) ? 2 : 0)
+            const regionalMatch = lang === locale ? 8 : /^ar-(jo|lb|sy)$/.test(lang) ? 4 : 0;
+            const enhanced = /natural|neural|enhanced|premium/i.test(voice.name);
+            return regionalMatch
+                + (enhanced ? (prefix === "ar" && regionalMatch ? 6 : 2) : 0)
                 + (voice.localService ? 1 : 0);
         }
         return candidates.sort((a, b) => score(b) - score(a));
