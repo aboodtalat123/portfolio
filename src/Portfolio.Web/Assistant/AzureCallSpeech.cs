@@ -8,6 +8,11 @@ public sealed class AzureCallSpeech(IHttpClientFactory clients, IConfiguration c
     private readonly PortfolioAssistantBudget budget = new();
     private string Region => config["AZURE_SPEECH_REGION"] ?? "";
     private string Key => config["AZURE_SPEECH_KEY"] ?? "";
+    private (string Locale, string Name) Voice => config["AzureSpeech:Voice"] switch
+    {
+        "ar-LB-RamiNeural" => ("ar-LB", "ar-LB-RamiNeural"),
+        _ => ("ar-JO", "ar-JO-TaimNeural")
+    };
     private int DailyLimit => Math.Clamp(config.GetValue("AzureSpeech:DailyLimit", 0), 0, 1000);
     public bool Enabled => !string.IsNullOrWhiteSpace(Key) && DailyLimit > 0
         && Region.Length is > 0 and <= 32
@@ -17,9 +22,10 @@ public sealed class AzureCallSpeech(IHttpClientFactory clients, IConfiguration c
     {
         if (!Enabled || !budget.TryReserveCall(DailyLimit)) return null;
         XNamespace ssml = "http://www.w3.org/2001/10/synthesis";
+        var (locale, voice) = Voice;
         var document = new XElement(ssml + "speak", new XAttribute("version", "1.0"),
-            new XAttribute(XNamespace.Xml + "lang", "ar-JO"),
-            new XElement(ssml + "voice", new XAttribute("name", "ar-JO-TaimNeural"), text));
+            new XAttribute(XNamespace.Xml + "lang", locale),
+            new XElement(ssml + "voice", new XAttribute("name", voice), text));
         using var request = new HttpRequestMessage(HttpMethod.Post,
             $"https://{Region}.tts.speech.microsoft.com/cognitiveservices/v1");
         request.Headers.Add("Ocp-Apim-Subscription-Key", Key);

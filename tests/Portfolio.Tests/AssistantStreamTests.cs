@@ -123,6 +123,7 @@ public sealed class AssistantStreamTests
             builder.Configuration["AZURE_SPEECH_KEY"] = "test-speech";
             builder.Configuration["AZURE_SPEECH_REGION"] = "eastus";
             builder.Configuration["AzureSpeech:DailyLimit"] = "1";
+            builder.Configuration["AzureSpeech:Voice"] = "ar-LB-RamiNeural";
             builder.Services.AddHttpClient("azure-call-speech").ConfigurePrimaryHttpMessageHandler(() => speech);
         }
         builder.Services.AddSingleton<AzureCallSpeech>();
@@ -188,7 +189,10 @@ public sealed class AssistantStreamTests
             Calls++;
             Assert.Equal("eastus.tts.speech.microsoft.com", request.RequestUri!.Host);
             Assert.Contains("test-speech", request.Headers.GetValues("Ocp-Apim-Subscription-Key"));
-            Assert.Contains("&lt;voice/&gt;", await request.Content!.ReadAsStringAsync(cancellationToken));
+            var ssml = await request.Content!.ReadAsStringAsync(cancellationToken);
+            Assert.Contains("&lt;voice/&gt;", ssml);
+            Assert.Contains("xml:lang=\"ar-LB\"", ssml);
+            Assert.Contains("name=\"ar-LB-RamiNeural\"", ssml);
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([1, 2, 3]) };
         }
     }
