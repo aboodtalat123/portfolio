@@ -301,8 +301,8 @@ def pause_and_resume(browser):
     expect(page.locator(".voice-call")).to_have_attribute("data-phase", "listening")
     assert page.evaluate("speechTest.starts.length") == 2
     page.evaluate("speechTest.listening.onerror({error: 'no-speech'})")
-    expect(page.locator(".voice-call")).to_have_attribute("data-phase", "muted")
-    assert page.evaluate("!speechTest.listening && speechTest.starts.length === 2")
+    page.wait_for_function("speechTest.listening && speechTest.starts.length === 3")
+    expect(page.locator(".voice-call")).to_have_attribute("data-phase", "listening")
     page.locator("[data-voice-end]").click()
     assert not requests and not errors
     context.close()

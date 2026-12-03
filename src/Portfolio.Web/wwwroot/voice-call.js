@@ -142,6 +142,12 @@ window.createPortfolioVoiceCall = function ({ panel, words, ask, cancelAnswer, s
         caption.textContent = "";
         mark("listening", words("Opening microphone…", "جارٍ تشغيل الميكروفون…"));
         let finalText = "";
+        function retrySilence() {
+            stopAudio();
+            call.silentTurns = (call.silentTurns || 0) + 1;
+            if (call.silentTurns >= 5) { pause(); return; }
+            watchdog = setTimeout(() => { if (session === call && call.phase === "listening") listen(call); }, 350);
+        }
         try {
             const engine = new Recognition();
             recognizer = engine;
@@ -161,7 +167,7 @@ window.createPortfolioVoiceCall = function ({ panel, words, ask, cancelAnswer, s
             engine.onerror = event => {
                 if (recognizer !== engine) return;
                 if (event.error === "no-speech") {
-                    pause();
+                    retrySilence();
                     return;
                 }
                 const denied = ["not-allowed", "service-not-allowed"].includes(event.error);
@@ -172,7 +178,8 @@ window.createPortfolioVoiceCall = function ({ panel, words, ask, cancelAnswer, s
                 if (recognizer !== engine || session !== call) return;
                 recognizer = null;
                 clearTimeout(watchdog);
-                if (!finalText) { pause(); return; }
+                if (!finalText) { retrySilence(); return; }
+                call.silentTurns = 0;
                 void answer(call, finalText);
             };
             engine.start();
@@ -252,7 +259,7 @@ window.createPortfolioVoiceCall = function ({ panel, words, ask, cancelAnswer, s
     });
     end.addEventListener("click", () => hangUp(words("Call ended.", "انتهت المكالمة."), true));
     mute.addEventListener("click", () => {
-        if (session?.phase === "muted") listen(session);
+        if (session?.phase === "muted") { session.silentTurns = 0; listen(session); }
         else if (session?.phase === "listening") pause();
     });
     interrupt.addEventListener("click", () => { if (session?.phase === "speaking") listen(session); });
