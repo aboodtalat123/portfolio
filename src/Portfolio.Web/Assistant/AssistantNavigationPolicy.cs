@@ -16,7 +16,7 @@ public static partial class AssistantNavigationPolicy
 
     public static AssistantNavigation? FromQuestion(ValidatedAssistantRequest request)
     {
-        var command = NavigationCommand().Match(request.Question);
+        var command = NavigationCommand().Match(ArabicDiacritics().Replace(request.Question.Trim(), ""));
         if (!command.Success) return null;
         var value = command.Groups["target"].Value.Trim().TrimEnd('.', '!', '؟', '?').ToLowerInvariant();
         value = ProjectPrefix().Replace(value, "");
@@ -38,8 +38,8 @@ public static partial class AssistantNavigationPolicy
         {
             "siteaware" or "ذكائك" or "سايت أوير" or "سايت اوير" => Editorial.Work[0],
             "tebiha" or "تبيها" or "novixa" => Editorial.Work[1],
-            "dr solution" or "دكتور سولوشن" => Editorial.Work[2],
-            "level up" or "ليفيل اب" => Editorial.Work[3],
+            "dr solution" or "دكتور سولوشن" or "دكتور سوليوشن" => Editorial.Work[2],
+            "level up" or "ليفيل اب" or "ليفل أب" or "ليفل اب" => Editorial.Work[3],
             "wesal" or "mabrouk" or "وصال" or "مبروك" => Editorial.Work[4],
             "fairaid" or "فير إيد" or "فير ايد" => Editorial.Work[5],
             _ => null
@@ -47,9 +47,12 @@ public static partial class AssistantNavigationPolicy
         return project is null ? null : new("openProject", project.Path + query, project.Title);
     }
 
-    [GeneratedRegex(@"^(?:open|show(?: me)?|go to|take me to|افتح(?:لي)?|أرني|ورّ?يني|فرجيني|فرّجيني|ودّ?يني (?:على|إلى|الى)|انزل (?:على|لقسم)|اذهب إلى)\s+(?<target>.+)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(?:(?:لو سمحت|ممكن)\s+)?(?:open|show(?: me)?|go to|take me to|(?:افتح|تفتح)(?:\s?لي)?|أرني|وريني|فرجيني|وديني (?:على|إلى|الى|ع)|خذني (?:إلى|الى|على)|انزل (?:على|لقسم|عند)|اذهب إلى)\s+(?<target>.+)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex NavigationCommand();
 
     [GeneratedRegex(@"^(?:مشروع|صفحة|قسم|the project|project)\s+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex ProjectPrefix();
+
+    [GeneratedRegex(@"[\u064B-\u0652\u0670\u0640]")]
+    private static partial Regex ArabicDiacritics();
 }
