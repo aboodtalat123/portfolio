@@ -228,6 +228,19 @@ window.createPortfolioVoiceCall = function ({ panel, words, ask, cancelAnswer, s
     function speak(call, text) {
         const voice = selectedVoice();
         if (!voice) { hangUp(availability(), true); return; }
+        if (language.value === "ar-PS") {
+            text = text.replace(/\b(?:SiteAware AI|SiteAware|TEBIHA\s*·\s*تبيها|TEBIHA|Dr\. Solution|LEVEL UP POS|FairAid Gaza|FairAid|OCR|RAG)(?![A-Za-z])/gi, name => ({
+                "siteaware ai": "سايت أوير",
+                siteaware: "سايت أوير",
+                tebiha: "تبيها",
+                "dr. solution": "دكتور سولوشن",
+                "level up pos": "ليفل أب",
+                "fairaid gaza": "فير إيد غزة",
+                fairaid: "فير إيد",
+                ocr: "التعرّف الضوئي على النص",
+                rag: "توليد الإجابة بالاسترجاع"
+            })[name.toLowerCase()] ?? "تبيها");
+        }
         // Short utterances preserve sentence pauses and avoid long-text speech engine limits.
         const chunks = text.match(/[^.!?؟\n]+[.!?؟]*/gu)?.map(part => part.trim()).filter(Boolean) ?? [];
         let index = 0;
