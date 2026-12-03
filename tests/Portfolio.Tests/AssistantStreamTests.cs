@@ -90,10 +90,43 @@ public sealed class AssistantStreamTests
         }
     }
 
-    private static async Task<WebApplication> StartAppAsync(HttpMessageHandler provider)
+    [Fact]
+    public async Task SpeechRejectsCrossOriginAndOversizedTextAndEnforcesBudget()
+    {
+        using var model = new FixtureProvider("unused", "unused");
+        using var speech = new FixtureSpeech();
+        await using var app = await StartAppAsync(model, speech);
+        using var client = LocalClient(app);
+        using var foreign = new HttpRequestMessage(HttpMethod.Post, "/api/assistant/speech")
+        {
+            Content = JsonContent.Create(new { question = "مرحبا" })
+        };
+        foreign.Headers.Add("Origin", "https://foreign.invalid");
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.SendAsync(foreign)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await client.PostAsJsonAsync("/api/assistant/speech", new { question = new string('a', 701) })).StatusCode);
+        using var reply = await client.PostAsJsonAsync("/api/assistant/speech", new { question = "مرحبا <voice/>" });
+        Assert.Equal(HttpStatusCode.OK, reply.StatusCode);
+        Assert.Equal("audio/mpeg", reply.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable,
+            (await client.PostAsJsonAsync("/api/assistant/speech", new { question = "مرحبا" })).StatusCode);
+        Assert.Equal(1, speech.Calls);
+    }
+
+    private static async Task<WebApplication> StartAppAsync(HttpMessageHandler provider, HttpMessageHandler? speech = null)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
+        builder.Services.AddHttpClient();
+        if (speech is not null)
+        {
+            builder.Configuration["AZURE_SPEECH_KEY"] = "test-speech";
+            builder.Configuration["AZURE_SPEECH_REGION"] = "eastus";
+            builder.Configuration["AzureSpeech:DailyLimit"] = "1";
+            builder.Configuration["AzureSpeech:Voice"] = "ar-LB-RamiNeural";
+            builder.Services.AddHttpClient("azure-call-speech").ConfigurePrimaryHttpMessageHandler(() => speech);
+        }
+        builder.Services.AddSingleton<AzureCallSpeech>();
         builder.Services.AddSingleton<IPortfolioAssistantService>(_ => new GeminiPortfolioAssistant(
             new HttpClient(provider, disposeHandler: false) { BaseAddress = new Uri("https://fixture.invalid/") },
             new PortfolioKnowledgeService(), Options.Create(new PortfolioAssistantOptions { ApiKey = "fixture" }),
@@ -144,6 +177,23 @@ public sealed class AssistantStreamTests
             {
                 Content = new StringContent($"data: {envelope}\n\n", Encoding.UTF8, "text/event-stream")
             };
+        }
+    }
+
+    private sealed class FixtureSpeech : HttpMessageHandler
+    {
+        public int Calls { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Calls++;
+            Assert.Equal("eastus.tts.speech.microsoft.com", request.RequestUri!.Host);
+            Assert.Contains("test-speech", request.Headers.GetValues("Ocp-Apim-Subscription-Key"));
+            var ssml = await request.Content!.ReadAsStringAsync(cancellationToken);
+            Assert.Contains("&lt;voice/&gt;", ssml);
+            Assert.Contains("xml:lang=\"ar-LB\"", ssml);
+            Assert.Contains("name=\"ar-LB-RamiNeural\"", ssml);
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([1, 2, 3]) };
         }
     }
 }

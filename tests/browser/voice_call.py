@@ -301,8 +301,8 @@ def pause_and_resume(browser):
     expect(page.locator(".voice-call")).to_have_attribute("data-phase", "listening")
     assert page.evaluate("speechTest.starts.length") == 2
     page.evaluate("speechTest.listening.onerror({error: 'no-speech'})")
-    expect(page.locator(".voice-call")).to_have_attribute("data-phase", "muted")
-    assert page.evaluate("!speechTest.listening && speechTest.starts.length === 2")
+    page.wait_for_function("speechTest.listening && speechTest.starts.length === 3")
+    expect(page.locator(".voice-call")).to_have_attribute("data-phase", "listening")
     page.locator("[data-voice-end]").click()
     assert not requests and not errors
     context.close()
@@ -345,12 +345,42 @@ def service_outcomes(browser):
     context.close()
 
 
+def hangup_during_cloud_audio(browser):
+    context, page, requests, errors = open_assistant(browser)
+    # Reinitialize so the capability check uses the controlled transport.
+    context.add_init_script("""(() => {
+        const nativeFetch = window.fetch.bind(window);
+        window.fetch = (url, options) => {
+            if (url !== '/api/assistant/speech') return nativeFetch(url, options);
+            if (!options) return Promise.resolve(Response.json({ enabled: true }));
+            window.cloudSignal = options.signal;
+            return new Promise(resolve => { window.finishCloud = resolve; });
+        };
+    })();""")
+    page.reload()
+    page.locator("[data-assistant-launcher]").click()
+    page.locator("[data-call-options]").click()
+    expect(page.locator("[data-cloud-notice]")).to_be_visible()
+    page.locator("[data-voice-call]").click()
+    page.wait_for_function("Boolean(window.finishCloud)")
+    page.locator("[data-voice-end]").click()
+    assert page.evaluate("window.cloudSignal.aborted")
+    page.evaluate("""async () => {
+        window.finishCloud(new Response('late audio', { headers: { 'Content-Type': 'audio/mpeg' } }));
+        await new Promise(resolve => setTimeout(resolve, 0));
+    }""")
+    assert page.evaluate("!speechTest.listening && !speechTest.speaking")
+    assert not requests and not errors
+    context.close()
+
+
 if __name__ == "__main__":
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         turns_and_hangup(browser)
         unavailable_or_denied(browser)
         close_and_missing_arabic_voice(browser)
+        hangup_during_cloud_audio(browser)
         hangup_during_answer(browser)
         hidden_page(browser)
         pause_and_resume(browser)

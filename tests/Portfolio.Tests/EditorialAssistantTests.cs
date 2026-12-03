@@ -59,6 +59,9 @@ public sealed class EditorialAssistantTests
     [InlineData("افتح العرض", "ar", "openPitch", "/pitch?lang=ar")]
     [InlineData("Open TEBIHA", "en", "openProject", "/work/tebiha")]
     [InlineData("اذهب إلى المشاريع", "ar", "scrollToSection", "/?lang=ar#work")]
+    [InlineData("ممكن تفتح لي مشروع تبيها", "ar", "openProject", "/work/tebiha?lang=ar")]
+    [InlineData("لو سمحت وَدّيني ع مشروع دكتور سوليوشن", "ar", "openProject", "/work/dr-solution?lang=ar")]
+    [InlineData("ممكن افتح لي صفحة ليفل أب", "ar", "openProject", "/work/level-up-pos?lang=ar")]
     [InlineData("Open https://bad.invalid", "en", null, null)]
     [InlineData("Open javascript:alert(1)", "en", null, null)]
     [InlineData("Open /cv/../../admin", "en", null, null)]
@@ -245,7 +248,7 @@ public sealed class EditorialAssistantTests
             VoiceCall = true,
             History = [new AssistantConversationTurn { Role = "user", Content = "حدثني عن SiteAware" }]
         };
-        var response = await Assistant(handler, "", "groq-test", "fixture-model").AskAsync(request);
+        var response = await Assistant(handler, "disabled-gemini-test", "groq-test", "fixture-model", groqOnly: true).AskAsync(request);
         Assert.Equal(1, handler.Calls);
         using var payload = JsonDocument.Parse(handler.LastRequestJson);
         var messages = payload.RootElement.GetProperty("messages");
@@ -318,11 +321,11 @@ public sealed class EditorialAssistantTests
     }
 
     private static GeminiPortfolioAssistant Assistant(ReplyHandler handler, string key, string groqKey = "",
-        string groqModel = "", int budgetLimit = 150) =>
+        string groqModel = "", int budgetLimit = 150, bool groqOnly = false) =>
         new(new HttpClient(handler) { BaseAddress = new Uri("https://provider.invalid/") },
             new PortfolioKnowledgeService(), Options.Create(new PortfolioAssistantOptions
             {
-                ApiKey = key, GroqApiKey = groqKey, GroqModel = groqModel, DailyRequestLimit = budgetLimit
+                ApiKey = key, GroqApiKey = groqKey, GroqModel = groqModel, GroqOnly = groqOnly, DailyRequestLimit = budgetLimit
             }), new PortfolioAssistantBudget(), NullLogger<GeminiPortfolioAssistant>.Instance);
 
     private sealed class ReplyHandler(Func<HttpRequestMessage, HttpResponseMessage> send) : HttpMessageHandler

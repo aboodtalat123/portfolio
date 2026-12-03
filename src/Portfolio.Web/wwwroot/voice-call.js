@@ -14,7 +14,9 @@ window.createPortfolioVoiceCall = function ({ panel, words, ask, cancelAnswer, s
             <select data-voice-language aria-label="${words("Call language", "لغة المكالمة")}">
                 <option value="ar-PS" lang="ar">العربية</option><option value="en-US" lang="en">English</option>
             </select>
+            <select data-voice-output aria-label="${words("Assistant voice", "صوت المساعد")}" hidden></select>
             <p id="voice-notice">${words("Your browser’s speech service processes the microphone. Final questions go to the assistant.", "تعالج خدمة الصوت في متصفحك كلامك، ويُرسل نصّ سؤالك للمساعد عند انتهاء دورك.")}</p>
+            <p data-cloud-notice hidden>${words("Arabic replies may be sent to Azure Speech for playback.", "قد يُرسل نصّ الرد العربي إلى Azure Speech لتشغيله صوتيًا.")}</p>
             <label class="guide-permission"><input type="checkbox" data-voice-tour>${words("Point out projects as we talk", "أشِر إلى المشاريع أثناء الشرح")}</label>
         </div>
         <div class="voice-stage" hidden>
@@ -54,6 +56,7 @@ window.createPortfolioVoiceCall = function ({ panel, words, ask, cancelAnswer, s
     const start = find("[data-voice-call]");
     const end = find("[data-voice-end]");
     const language = find("[data-voice-language]");
+    const outputVoice = find("[data-voice-output]");
     const mute = find("[data-voice-mute]");
     const interrupt = find("[data-voice-interrupt]");
     const status = find("[data-voice-status]");
@@ -63,25 +66,48 @@ window.createPortfolioVoiceCall = function ({ panel, words, ask, cancelAnswer, s
     let utterance = null;
     let watchdog = 0;
     let busy = false;
+    let cloudEnabled = false;
+    let cloudPlayback;
 
-    function selectedVoice() {
+    function useCloudVoice() {
+        return cloudEnabled && language.value === "ar-PS" && !outputVoice.value;
+    }
+
+    function availableVoices() {
         const locale = language.value.toLowerCase();
         const prefix = locale.split("-")[0];
         const candidates = (synthesis?.getVoices() ?? []).filter(voice =>
             voice.lang.toLowerCase().replaceAll("_", "-").split("-")[0] === prefix);
         function score(voice) {
             const lang = voice.lang.toLowerCase().replaceAll("_", "-");
-            return (lang === locale ? 8 : /ar-(jo|lb|sy)/.test(lang) ? 4 : 0)
-                + (/natural|neural|enhanced|premium/i.test(voice.name) ? 2 : 0)
+            const regionalMatch = lang === locale ? 8 : /^ar-(jo|lb|sy)$/.test(lang) ? 4 : 0;
+            const enhanced = /natural|neural|enhanced|premium/i.test(voice.name);
+            return regionalMatch
+                + (enhanced ? (prefix === "ar" && regionalMatch ? 6 : 2) : 0)
                 + (voice.localService ? 1 : 0);
         }
-        return candidates.sort((a, b) => score(b) - score(a))[0];
+        return candidates.sort((a, b) => score(b) - score(a));
+    }
+
+    function selectedVoice() {
+        const voices = availableVoices();
+        return voices.find(voice => voice.voiceURI === outputVoice.value && outputVoice.value) ?? voices[0];
+    }
+
+    function updateVoiceChoices() {
+        if (session) return;
+        const selection = outputVoice.value;
+        const voices = availableVoices().filter(voice => voice.voiceURI);
+        outputVoice.replaceChildren(new Option(words("Automatic voice", "اختيار الصوت تلقائيًا"), ""),
+            ...voices.map(voice => new Option(voice.name, voice.voiceURI)));
+        outputVoice.value = voices.some(voice => voice.voiceURI === selection) ? selection : "";
+        outputVoice.hidden = voices.length < 2;
     }
 
     function availability() {
         if (!window.isSecureContext || !Recognition || !synthesis || !window.SpeechSynthesisUtterance)
             return words("Voice calls are unavailable in this browser. You can type below.", "المكالمات الصوتية غير متاحة في هذا المتصفح. يمكنك الكتابة بالأسفل.");
-        if (!selectedVoice())
+        if (!useCloudVoice() && !selectedVoice())
             return words("Add a device voice for the selected language, or type below.", "أضِف صوتًا للغة المختارة من إعدادات جهازك، أو اكتب سؤالك بالأسفل.");
         return "";
     }
@@ -106,6 +132,8 @@ window.createPortfolioVoiceCall = function ({ panel, words, ask, cancelAnswer, s
 
     function stopAudio() {
         clearTimeout(watchdog);
+        cloudPlayback?.abort();
+        cloudPlayback = undefined;
         const engine = recognizer;
         recognizer = null;
         if (engine) {
@@ -142,6 +170,12 @@ window.createPortfolioVoiceCall = function ({ panel, words, ask, cancelAnswer, s
         caption.textContent = "";
         mark("listening", words("Opening microphone…", "جارٍ تشغيل الميكروفون…"));
         let finalText = "";
+        function retrySilence() {
+            stopAudio();
+            call.silentTurns = (call.silentTurns || 0) + 1;
+            if (call.silentTurns >= 5) { pause(); return; }
+            watchdog = setTimeout(() => { if (session === call && call.phase === "listening") listen(call); }, 350);
+        }
         try {
             const engine = new Recognition();
             recognizer = engine;
@@ -161,7 +195,7 @@ window.createPortfolioVoiceCall = function ({ panel, words, ask, cancelAnswer, s
             engine.onerror = event => {
                 if (recognizer !== engine) return;
                 if (event.error === "no-speech") {
-                    pause();
+                    retrySilence();
                     return;
                 }
                 const denied = ["not-allowed", "service-not-allowed"].includes(event.error);
@@ -172,7 +206,8 @@ window.createPortfolioVoiceCall = function ({ panel, words, ask, cancelAnswer, s
                 if (recognizer !== engine || session !== call) return;
                 recognizer = null;
                 clearTimeout(watchdog);
-                if (!finalText) { pause(); return; }
+                if (!finalText) { retrySilence(); return; }
+                call.silentTurns = 0;
                 void answer(call, finalText);
             };
             engine.start();
@@ -201,9 +236,61 @@ window.createPortfolioVoiceCall = function ({ panel, words, ask, cancelAnswer, s
         speak(call, result.speech);
     }
 
-    function speak(call, text) {
+    async function speak(call, text) {
         const voice = selectedVoice();
-        if (!voice) { hangUp(availability(), true); return; }
+        if (language.value === "ar-PS") {
+            text = text.replace(/\b(?:SiteAware AI|SiteAware|TEBIHA\s*·\s*تبيها|TEBIHA|Dr\. Solution|LEVEL UP POS|FairAid Gaza|FairAid|OCR|RAG)(?![A-Za-z])/gi, name => ({
+                "siteaware ai": "سايت أوير",
+                siteaware: "سايت أوير",
+                tebiha: "تبيها",
+                "dr. solution": "دكتور سولوشن",
+                "level up pos": "ليفل أب",
+                "fairaid gaza": "فير إيد غزة",
+                fairaid: "فير إيد",
+                ocr: "التعرّف الضوئي على النص",
+                rag: "توليد الإجابة بالاسترجاع"
+            })[name.toLowerCase()] ?? "تبيها");
+        }
+        if (useCloudVoice() && text.trim().length <= 700) {
+            mark("speaking", words("Preparing audio…", "جارٍ تحضير الصوت…"));
+            const attempt = new AbortController();
+            cloudPlayback = attempt;
+            const timeout = setTimeout(() => attempt.abort(new DOMException("Audio timed out", "TimeoutError")),
+                Math.max(16000, 8000 + text.length * 160));
+            let url;
+            let audio;
+            try {
+                const response = await fetch("/api/assistant/speech", {
+                    method: "POST", headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ question: text.replace(/[\r\n\t]+/g, " ") }), signal: attempt.signal
+                });
+                if (!response.ok) throw new Error("Cloud speech unavailable");
+                const sound = await response.blob();
+                attempt.signal.throwIfAborted();
+                url = URL.createObjectURL(sound);
+                audio = new Audio(url);
+                await new Promise((resolve, reject) => {
+                    attempt.signal.addEventListener("abort", () => reject(attempt.signal.reason), { once: true });
+                    audio.onended = resolve;
+                    audio.onerror = reject;
+                    audio.play().catch(reject);
+                });
+                if (session === call && cloudPlayback === attempt) listen(call);
+                return;
+            } catch {
+                if (session !== call || cloudPlayback !== attempt) return;
+                if (audio?.currentTime > 0) { listen(call); return; }
+            } finally {
+                clearTimeout(timeout);
+                audio?.pause();
+                if (url) URL.revokeObjectURL(url);
+                if (cloudPlayback === attempt) cloudPlayback = undefined;
+            }
+        }
+        if (!voice) {
+            hangUp(words("Audio unavailable. The reply is in the chat.", "تعذّر تشغيل الصوت. الرد موجود في المحادثة."), true);
+            return;
+        }
         // Short utterances preserve sentence pauses and avoid long-text speech engine limits.
         const chunks = text.match(/[^.!?؟\n]+[.!?؟]*/gu)?.map(part => part.trim()).filter(Boolean) ?? [];
         let index = 0;
@@ -252,7 +339,7 @@ window.createPortfolioVoiceCall = function ({ panel, words, ask, cancelAnswer, s
     });
     end.addEventListener("click", () => hangUp(words("Call ended.", "انتهت المكالمة."), true));
     mute.addEventListener("click", () => {
-        if (session?.phase === "muted") listen(session);
+        if (session?.phase === "muted") { session.silentTurns = 0; listen(session); }
         else if (session?.phase === "listening") pause();
     });
     interrupt.addEventListener("click", () => { if (session?.phase === "speaking") listen(session); });
@@ -261,14 +348,20 @@ window.createPortfolioVoiceCall = function ({ panel, words, ask, cancelAnswer, s
         expand.hidden = true;
         end.focus();
     });
-    const voicesChanged = () => refresh();
+    const voicesChanged = () => { updateVoiceChoices(); refresh(); };
     const hidden = () => { if (document.hidden) hangUp(); };
     const leave = () => hangUp();
     language.addEventListener("change", voicesChanged);
     synthesis?.addEventListener("voiceschanged", voicesChanged);
     document.addEventListener("visibilitychange", hidden);
     window.addEventListener("pagehide", leave);
-    refresh();
+    voicesChanged();
+    fetch("/api/assistant/speech").then(response => response.ok ? response.json() : null)
+        .then(status => {
+            cloudEnabled = status?.enabled === true;
+            find("[data-cloud-notice]").hidden = !cloudEnabled;
+            refresh();
+        }).catch(() => {});
     return {
         hangUp,
         get tourEnabled() { return !!session && find("[data-voice-tour]").checked; },

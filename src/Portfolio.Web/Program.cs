@@ -38,10 +38,14 @@ builder.Services.Configure<PortfolioAssistantOptions>(options =>
     options.Model = model ?? PortfolioAssistantOptions.DefaultModel;
     options.GroqApiKey = builder.Configuration["PortfolioAssistant:GroqApiKey"] ?? string.Empty;
     options.GroqModel = builder.Configuration["PortfolioAssistant:GroqModel"] ?? string.Empty;
+    options.GroqOnly = builder.Configuration.GetValue<bool>("PortfolioAssistant:GroqOnly");
     options.DailyRequestLimit = Math.Clamp(builder.Configuration.GetValue("PortfolioAssistant:DailyRequestLimit", 150), 0, 1000);
 });
 builder.Services.AddScoped<IPortfolioKnowledgeService, PortfolioKnowledgeService>();
 builder.Services.AddSingleton<PortfolioAssistantBudget>();
+builder.Services.AddSingleton<AzureCallSpeech>();
+builder.Services.AddHttpClient("azure-call-speech")
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false });
 builder.Services.AddHttpClient<IPortfolioAssistantService, GeminiPortfolioAssistant>(client =>
 {
     client.BaseAddress = new Uri("https://generativelanguage.googleapis.com/");
@@ -59,9 +63,9 @@ builder.Services.AddRateLimiter(options =>
         }
         await context.HttpContext.Response.WriteAsJsonAsync(new { error = "rate_limited" }, cancellationToken);
     };
-    options.AddPolicy(
-        "portfolio-assistant",
-        httpContext => RateLimitPartition.GetFixedWindowLimiter(
+    foreach (var policy in new[] { "portfolio-assistant", "portfolio-speech" })
+    {
+        options.AddPolicy(policy, httpContext => RateLimitPartition.GetFixedWindowLimiter(
             GetRateLimitPartitionKey(httpContext),
             _ => new FixedWindowRateLimiterOptions
             {
@@ -71,6 +75,7 @@ builder.Services.AddRateLimiter(options =>
                 QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                 AutoReplenishment = true
             }));
+    }
 });
 
 var app = builder.Build();
@@ -110,7 +115,7 @@ app.MapGet("/api/health", (IOptions<PortfolioAssistantOptions> assistantOptions)
     status = "ok",
     application = "ABD ALRAHMAN TALAT ABUSALEM Portfolio",
     framework = ".NET 10",
-    assistant = string.IsNullOrWhiteSpace(assistantOptions.Value.ApiKey) && !assistantOptions.Value.GroqConfigured
+    assistant = !assistantOptions.Value.GeminiEnabled && !assistantOptions.Value.GroqConfigured
         ? "not_configured"
         : "ready"
 }));
