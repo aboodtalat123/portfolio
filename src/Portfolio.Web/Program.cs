@@ -63,9 +63,9 @@ builder.Services.AddRateLimiter(options =>
         }
         await context.HttpContext.Response.WriteAsJsonAsync(new { error = "rate_limited" }, cancellationToken);
     };
-    options.AddPolicy(
-        "portfolio-assistant",
-        httpContext => RateLimitPartition.GetFixedWindowLimiter(
+    foreach (var policy in new[] { "portfolio-assistant", "portfolio-speech" })
+    {
+        options.AddPolicy(policy, httpContext => RateLimitPartition.GetFixedWindowLimiter(
             GetRateLimitPartitionKey(httpContext),
             _ => new FixedWindowRateLimiterOptions
             {
@@ -75,6 +75,7 @@ builder.Services.AddRateLimiter(options =>
                 QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                 AutoReplenishment = true
             }));
+    }
 });
 
 var app = builder.Build();

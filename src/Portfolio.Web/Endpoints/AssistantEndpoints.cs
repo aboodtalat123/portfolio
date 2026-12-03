@@ -15,7 +15,7 @@ public static class AssistantEndpoints
     {
         endpoints.MapGet("/api/assistant/speech", (AzureCallSpeech speech) => Results.Ok(new { enabled = speech.Enabled }));
         endpoints.MapPost("/api/assistant/speech", HandleSpeechAsync)
-            .DisableAntiforgery().RequireRateLimiting("portfolio-assistant");
+            .DisableAntiforgery().RequireRateLimiting("portfolio-speech");
         endpoints.MapPost(
                 "/api/assistant/chat",
                 HandleChatAsync)
