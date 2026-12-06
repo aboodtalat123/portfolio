@@ -19,6 +19,27 @@ public static class PublicProjectCatalog
     private static readonly IReadOnlyList<ProjectDetail> English = Build("en");
     private static readonly IReadOnlyList<ProjectDetail> Arabic = Build("ar");
 
+    // Evidence records enter this list only after source and publication review.
+    private static readonly IReadOnlyList<ProjectEvidence> Evidence = [];
+
+    static PublicProjectCatalog()
+    {
+        if (!English.Select(project => (project.Slug, project.Id))
+                .SequenceEqual(Arabic.Select(project => (project.Slug, project.Id))) ||
+            English.Select(project => project.Id).Distinct().Count() != English.Count ||
+            English.Select(project => project.Slug).Distinct(StringComparer.Ordinal).Count() != English.Count ||
+            English.Concat(Arabic).Any(project => string.IsNullOrWhiteSpace(project.Title) ||
+                string.IsNullOrWhiteSpace(project.Summary) || string.IsNullOrWhiteSpace(project.Role)))
+            throw new InvalidOperationException("Public project catalog has incomplete or inconsistent localized records.");
+
+        if (Evidence.Select(item => item.Id).Distinct(StringComparer.Ordinal).Count() != Evidence.Count ||
+            Evidence.Any(item => !English.Any(project => project.Slug == item.ProjectSlug)))
+            throw new InvalidOperationException("Project evidence has a duplicate ID or unknown project.");
+    }
+
+    public static IReadOnlyList<ProjectEvidence> PublishedEvidence(string slug) =>
+        Evidence.Where(item => item.ProjectSlug == slug && item.CanPublish).ToArray();
+
     public static IReadOnlyList<ProjectDetail> Projects(string culture) => culture == "ar" ? Arabic : English;
 
     public static ProjectDetail? Find(string slug, string culture) =>
