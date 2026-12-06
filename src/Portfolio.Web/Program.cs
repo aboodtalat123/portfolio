@@ -176,6 +176,13 @@ app.MapGet("/sitemap.xml", () =>
     return Results.Text(sitemap, "application/xml");
 });
 
+app.MapGet("/api/v1/knowledge", () => Results.Ok(new
+{
+    schemaVersion = 1,
+    en = PublicProjectCatalog.Projects("en"),
+    ar = PublicProjectCatalog.Projects("ar")
+}));
+
 app.MapGet("/api/projects", (string? lang) =>
 {
     var culture = string.Equals(lang, "ar", StringComparison.OrdinalIgnoreCase) ? "ar" : "en";

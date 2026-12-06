@@ -23,6 +23,9 @@ public static class AssistantEndpoints
             .RequireRateLimiting("portfolio-assistant")
             .WithName("PortfolioAssistantChat");
 
+        endpoints.MapPost("/api/v1/assistant/chat", HandleChatAsync)
+            .DisableAntiforgery().RequireRateLimiting("portfolio-assistant");
+
         return endpoints;
     }
 

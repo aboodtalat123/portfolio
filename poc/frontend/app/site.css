@@ -1,0 +1,7 @@
+body { margin: 0; background: #f1f6ff; color: #112844; font: 17px system-ui, sans-serif; }
+main { max-width: 54rem; margin: auto; padding: 2rem 1.25rem; }
+a { color: #154aa5; }
+article, section { padding: 1.25rem; margin-block: 1rem; background: white; border: 1px solid #c9dbf3; border-radius: .75rem; }
+form { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+input, button { font: inherit; padding: .55rem; }
+input { min-width: 0; flex: 1; }
