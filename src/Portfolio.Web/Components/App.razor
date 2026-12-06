@@ -16,7 +16,10 @@
     <meta name="google-site-verification" content="QpC0v4VRwBcHecqoTFiYDsLxRpdRHrXck2Bhsf0CawI" />
     <meta name="theme-color" content="#ffffff" />
     <meta name="color-scheme" content="dark light" />
-    <meta name="description" content="@(isArabicDocument ? "عبد الرحمن طلعت أبو سالم - مطور منتجات .NET آمنة وحلول ويب مدعومة بالذكاء الاصطناعي." : "Abd Alrahman Talat Abu Salem, applied AI engineer and full-stack developer. Explore SiteAware AI, engineering case studies and the technical CV.")" />
+    @if (!path.StartsWith("/work/", StringComparison.OrdinalIgnoreCase))
+    {
+        <meta name="description" content="@(isArabicDocument ? "عبد الرحمن طلعت أبو سالم - مطور منتجات .NET آمنة وحلول ويب مدعومة بالذكاء الاصطناعي." : "Abd Alrahman Talat Abu Salem, applied AI engineer and full-stack developer. Explore SiteAware AI, engineering case studies and the technical CV.")" />
+    }
     <meta property="og:type" content="website" />
     <meta property="og:image" content="/media/portfolio-social.png" />
     <meta property="og:image:width" content="1732" />
