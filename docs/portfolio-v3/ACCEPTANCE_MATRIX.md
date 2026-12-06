@@ -17,4 +17,4 @@ This matrix records the M00 handoff. Later milestones use the criteria and depen
 | Bilingual discovery | PARTIAL | SiteAware locale metadata verified. The sitemap lists only one Arabic URL. |
 | Backlog and prioritization | PASS | Sixteen milestones mapped to prerequisites and acceptance evidence |
 | Live AI and voice | PARTIAL | Browser UI and reference-mode verification exist. Audible provider testing remains open. |
-| M00 review | PENDING | GitHub draft PR #4 contains the audit package. M01 implementation waits for that review. |
+| M00 review | PARTIAL BASELINE ACCEPTED | The owner technically reviewed PR #4 at ca4242fc and authorized isolated M01 development. Production approval remains separate. |
