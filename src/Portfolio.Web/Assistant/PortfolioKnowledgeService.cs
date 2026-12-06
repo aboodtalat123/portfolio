@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace Portfolio.Web.Assistant;
 
-public sealed partial class PortfolioKnowledgeService : IPortfolioKnowledgeService
+public sealed partial class PortfolioKnowledgeService(IHttpContextAccessor? httpContextAccessor = null) : IPortfolioKnowledgeService
 {
     private static readonly HashSet<string> Common = new(StringComparer.Ordinal)
     {
@@ -70,7 +70,10 @@ public sealed partial class PortfolioKnowledgeService : IPortfolioKnowledgeServi
         return [];
     }
 
-    private static AssistantKnowledgeDocument[] BuildCatalog(string culture)
+    internal KnowledgeRelease? RequestRelease =>
+        httpContextAccessor?.HttpContext?.Items[ActiveKnowledge.RequestKey] as KnowledgeRelease;
+
+    private AssistantKnowledgeDocument[] BuildCatalog(string culture)
     {
         var ar = culture == "ar";
         var query = ar ? "?lang=ar" : "";
@@ -97,6 +100,33 @@ public sealed partial class PortfolioKnowledgeService : IPortfolioKnowledgeServi
                 string.Join(" ", Editorial.Lab.Select(item => $"{item.Title}: {item.Description.In(culture)}")),
                 ["lab", "experiments", "مختبر", "تجارب"])
         };
+
+        if (RequestRelease is { } release)
+        {
+            if (release.Payload.Profile?.TryGetValue(culture, out var profile) == true)
+                documents[0] = documents[0] with { Content = $"{profile.Identity} — {profile.Profession}. {profile.Bio}" };
+            if (release.Payload.Skills is { Length: > 0 } skills)
+                documents[2] = documents[2] with { Content = string.Join(" · ", skills.Select(item => ar ? item.Ar : item.En)) };
+            foreach (var project in release.Payload.Projects(culture))
+            {
+                var path = "/work/" + project.Slug + query;
+                var featured = Editorial.Work.Any(work => work.Slug == project.Slug);
+                documents.Add(new(project.Slug + "-overview", project.Title, path, $"{project.Summary} {project.Role}", []));
+                documents.Add(new(project.Slug + "-engineering", project.Title,
+                    path + (featured ? "#engineering" : "#story-title"), project.Solution, []));
+                documents.Add(new(project.Slug + "-stack", project.Title,
+                    path + (featured ? "#stack" : "#stack-title"), string.Join(" · ", project.Technologies), []));
+                if (featured)
+                {
+                    documents.Add(new(project.Slug + "-challenge", project.Title, path + "#challenge", project.Challenge, []));
+                    documents.Add(new(project.Slug + "-status", project.Title, path + "#status", project.Outcome, []));
+                }
+                foreach (var evidence in (release.Payload.Evidence ?? []).Where(item => item.ProjectSlug == project.Slug))
+                    documents.Add(new(evidence.SourceId, project.Title, path,
+                        ar ? $"{evidence.ClaimAr} {evidence.LimitAr}" : $"{evidence.ClaimEn} {evidence.LimitEn}", []));
+            }
+            return documents.ToArray();
+        }
 
         foreach (var work in Editorial.Work)
         {

@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test scripts/snapshot.test.mjs",
     "build": "next build --webpack",
     "start": "next start",
     "snapshot": "node scripts/snapshot.mjs"

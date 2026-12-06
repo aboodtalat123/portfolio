@@ -16,6 +16,8 @@ with sync_playwright() as playwright:
     page.on("pageerror", lambda error: errors.append(str(error)))
     for locale in ("en", "ar"):
         assert page.goto(f"{BASE}/{locale}").ok
+        expect(page.locator("html")).to_have_attribute("lang", locale)
+        expect(page.locator("html")).to_have_attribute("dir", "rtl" if locale == "ar" else "ltr")
         expect(page.locator("main")).to_have_attribute("dir", "rtl" if locale == "ar" else "ltr")
         for project in snapshot[locale]:
             assert page.goto(f"{BASE}/{locale}/work/{project['slug']}").ok
@@ -38,7 +40,7 @@ with sync_playwright() as playwright:
 
     response = ask("How does the architecture work?")
     if offline:
-        assert response.status == 503
+        assert response.status == 503, (response.status, response.text())
         expect(page.get_by_role("status")).to_contain_text("Assistant unavailable")
     else:
         assert response.ok, response.status

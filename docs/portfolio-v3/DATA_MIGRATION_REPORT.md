@@ -1,0 +1,7 @@
+# M01 baseline migration
+
+The import script reads the accepted bilingual snapshot and exact professional identity, profession, bio and applied-skill text from Editorial.cs. It uses existing project GUIDs and slugs with deterministic migration revision IDs, copies media and compatibility fields, and records canonical work aliases. The script is for a fresh knowledge store and publishes the entire baseline in one transaction. A failed import rolls back rather than leaving partially edited data. A repeat import into a populated store is rejected by primary keys; migrations themselves can be reapplied.
+
+Local PostgreSQL integration compared the full eight ProjectDetail objects in both languages against accepted M01, including media, links, technology lists, titles and FairAid text. It found exact object parity. No new evidence was imported and the only evidence tested was disposable synthetic test content. Stable assistant IDs continue to derive from the accepted slug and section suffix contract.
+
+Keep the accepted source-controlled frontend snapshot until the first approved release has been verified. Run an explicit snapshot refresh for an opt-in database-backed build. To reverse a migration in preview, deactivate the PostgreSQL configuration and return to the earlier static artifact, or roll back to a prior approved database release and rebuild against its version. Keep real archive and rollback selection for a separately approved release.
