@@ -57,7 +57,7 @@
 <body>
     <Routes />
     <ReconnectModal />
-    <div id="portfolio-ai-host" data-permanent></div>
+    <div id="portfolio-ai-host" data-project-slugs="@string.Join(' ', PublicProjectCatalog.Projects(documentCulture).Select(project => project.Slug))" data-permanent></div>
     <div id="portfolio-scroll-companion" class="scroll-companion" aria-hidden="true" data-permanent hidden></div>
     <script src="@Assets["theme.js"]"></script>
     <script src="@Assets["voice-call.js"]"></script>
