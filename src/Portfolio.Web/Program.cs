@@ -133,12 +133,10 @@ app.MapGet("/robots.txt", () =>
     return Results.Text(robots, "text/plain");
 });
 
-app.MapGet("/sitemap.xml", async (
-    IProjectRepository projects,
-    CancellationToken cancellationToken) =>
+app.MapGet("/sitemap.xml", () =>
 {
     const string origin = Editorial.PublicOrigin;
-    var publishedProjects = await projects.GetPublishedAsync("en", cancellationToken);
+    var publishedProjects = PublicProjectCatalog.Projects("en");
     var urls = new List<string>
     {
         $"""
@@ -158,7 +156,6 @@ app.MapGet("/sitemap.xml", async (
     };
 
     var paths = publishedProjects.Select(project => $"/work/{project.Slug}")
-        .Concat(Editorial.Work.Select(project => project.Path))
         .Concat(["/cv", "/pitch", "/privacy"])
         .Distinct(StringComparer.Ordinal);
     urls.AddRange(paths.Select(path => $"""
@@ -179,23 +176,16 @@ app.MapGet("/sitemap.xml", async (
     return Results.Text(sitemap, "application/xml");
 });
 
-app.MapGet("/api/projects", async (
-    string? lang,
-    IProjectRepository projects,
-    CancellationToken cancellationToken) =>
+app.MapGet("/api/projects", (string? lang) =>
 {
     var culture = string.Equals(lang, "ar", StringComparison.OrdinalIgnoreCase) ? "ar" : "en";
-    return Results.Ok(await projects.GetPublishedAsync(culture, cancellationToken));
+    return Results.Ok(PublicProjectCatalog.Cards(culture));
 });
 
-app.MapGet("/api/projects/{slug}", async (
-    string slug,
-    string? lang,
-    IProjectRepository projects,
-    CancellationToken cancellationToken) =>
+app.MapGet("/api/projects/{slug}", (string slug, string? lang) =>
 {
     var culture = string.Equals(lang, "ar", StringComparison.OrdinalIgnoreCase) ? "ar" : "en";
-    var project = await projects.GetBySlugAsync(slug, culture, cancellationToken);
+    var project = PublicProjectCatalog.Find(slug, culture);
     return project is null ? Results.NotFound() : Results.Ok(project);
 });
 

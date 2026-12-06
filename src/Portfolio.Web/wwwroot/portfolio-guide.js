@@ -7,7 +7,8 @@ window.createPortfolioCharacter = function () {
 
 // A tour can only point to canonical public routes and known section anchors.
 window.createPortfolioGuide = function (host) {
-    const projects = new Set(["siteaware-ai", "tebiha", "dr-solution", "level-up-pos", "wesal-mabrouk", "fairaid-gaza"]);
+    const projectSlugs = host.closest("#portfolio-ai-host")?.dataset.projectSlugs ?? "";
+    const projects = new Set(projectSlugs.split(" ").filter(Boolean));
     const homeSections = new Set(["#work", "#about", "#lab", "#contact"]);
     const projectSections = new Set(["#engineering", "#challenge", "#status", "#stack"]);
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
