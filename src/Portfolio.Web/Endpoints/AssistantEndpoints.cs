@@ -94,6 +94,35 @@ public static class AssistantEndpoints
             return TypedResults.BadRequest<object>(new { error = validationError });
         }
 
+        var repository = httpContext.RequestServices.GetService<IPublishedKnowledgeRepository>();
+        var versioned = httpContext.Request.Path == "/api/v1/assistant/chat";
+        var serviceSecret = httpContext.RequestServices.GetService<IConfiguration>()?["Knowledge:AssistantServiceSecret"];
+        if (versioned && (repository is not null || !string.IsNullOrEmpty(serviceSecret)) &&
+            !MatchesServiceSecret(serviceSecret, httpContext.Request.Headers["X-Assistant-Service"].ToString()))
+            return Results.Json(new { error = "service_auth_required" }, statusCode: 403);
+
+        var release = repository is null ? null : await ActiveKnowledge.ReadAsync(repository, cancellationToken);
+        if (repository is not null && release is null) return ActiveKnowledge.Unavailable();
+        if (release is not null)
+        {
+            var version = $"{release.ReleaseId}:{release.Digest}";
+            if (versioned && httpContext.Request.Headers["X-Knowledge-Version"].ToString() != version)
+                return Results.Json(new { error = "knowledge_version_mismatch" }, statusCode: 409);
+            httpContext.Items[ActiveKnowledge.RequestKey] = release;
+        }
+
+        async Task<AssistantChatResponse> ReplyAsync()
+        {
+            var reply = await RespondAsync(assistant, validated, cancellationToken, release);
+            if (repository is not null)
+            {
+                var current = await ActiveKnowledge.ReadAsync(repository, cancellationToken);
+                if (current?.ReleaseId != release?.ReleaseId || current?.Digest != release?.Digest)
+                    throw new PortfolioAssistantUnavailableException("Knowledge release changed during response.");
+            }
+            return reply;
+        }
+
         httpContext.Response.Headers.CacheControl = "no-store";
         if (httpContext.Request.Headers.Accept.ToString() == "application/x-ndjson")
         {
@@ -102,7 +131,7 @@ public static class AssistantEndpoints
                 await WriteEventAsync(stream, new { stage = "reading" }, cancellationToken);
                 try
                 {
-                    var reply = await RespondAsync(assistant, validated, cancellationToken);
+                    var reply = await ReplyAsync();
                     if (reply.Sources.Count > 0 && reply.Confidence is "medium" or "high")
                     {
                         for (var offset = 0; offset < reply.Answer.Length;)
@@ -125,7 +154,7 @@ public static class AssistantEndpoints
 
         try
         {
-            return TypedResults.Ok(await RespondAsync(assistant, validated, cancellationToken));
+            return TypedResults.Ok(await ReplyAsync());
         }
         catch (PortfolioAssistantUnavailableException)
         {
@@ -136,9 +165,13 @@ public static class AssistantEndpoints
     }
 
     private static async Task<AssistantChatResponse> RespondAsync(IPortfolioAssistantService assistant,
-        ValidatedAssistantRequest request, CancellationToken cancellationToken)
+        ValidatedAssistantRequest request, CancellationToken cancellationToken, KnowledgeRelease? release)
     {
         var navigation = AssistantNavigationPolicy.FromQuestion(request);
+        if (navigation is { Kind: "openProject" } && release is not null &&
+            !release.Payload.Projects(request.Language).Any(project =>
+                navigation.Target.Split('?')[0] == "/work/" + project.Slug))
+            navigation = null;
         if (navigation is not null)
         {
             return new AssistantChatResponse(
@@ -150,6 +183,14 @@ public static class AssistantEndpoints
 
         var answer = await assistant.AskAsync(request, cancellationToken);
         return new AssistantChatResponse(answer.Answer, answer.Sources, answer.Confidence);
+    }
+
+    private static bool MatchesServiceSecret(string? expected, string received)
+    {
+        if (string.IsNullOrWhiteSpace(expected) || string.IsNullOrWhiteSpace(received)) return false;
+        return System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+            System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(expected)),
+            System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(received)));
     }
 
     private static async Task WriteEventAsync<T>(Stream stream, T data, CancellationToken cancellationToken)

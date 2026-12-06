@@ -26,7 +26,7 @@ public sealed class GeminiPortfolioAssistant(
         if (context is null)
         {
             var dialogue = PortfolioDialogue.Resolve(request);
-            if (dialogue.Reply is not null) return dialogue.Reply;
+            if (dialogue.Reply is not null && knowledgeService is not PortfolioKnowledgeService { RequestRelease: not null }) return dialogue.Reply;
             context = await knowledgeService.GetContextAsync(dialogue.Question,
                 request.Language, request.Path, request.Section, cancellationToken);
         }

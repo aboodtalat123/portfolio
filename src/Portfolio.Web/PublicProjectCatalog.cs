@@ -45,13 +45,15 @@ public static class PublicProjectCatalog
     public static ProjectDetail? Find(string slug, string culture) =>
         Projects(culture).FirstOrDefault(item => string.Equals(item.Slug, slug.Trim(), StringComparison.OrdinalIgnoreCase));
 
-    public static IReadOnlyList<ProjectCard> Cards(string culture) => Projects(culture).Select(detail =>
+    public static IReadOnlyList<ProjectCard> Cards(string culture) => Projects(culture).Select(Card).ToArray();
+
+    internal static ProjectCard Card(ProjectDetail detail)
     {
         var thumbnail = detail.Media.FirstOrDefault();
         return new ProjectCard(detail.Id, detail.Slug, detail.Title, detail.Category, detail.Summary,
             detail.CompletedYear, detail.IsFeatured, detail.PreviewUrl, detail.RepositoryUrl,
             thumbnail?.Path, thumbnail?.AltText, detail.Technologies);
-    }).ToArray();
+    }
 
     private static IReadOnlyList<ProjectDetail> Build(string culture)
     {

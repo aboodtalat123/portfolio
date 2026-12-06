@@ -21,10 +21,14 @@ export async function POST(request: NextRequest) {
       chunks.push(value);
     }
     const upstream = await fetch(new URL("/api/v1/assistant/chat", origin), {
-      method: "POST", headers: {"Content-Type": "application/json", Accept: "application/json", Origin: new URL(origin).origin},
+      method: "POST", headers: {"Content-Type": "application/json", Accept: "application/json", Origin: new URL(origin).origin,
+        "X-Knowledge-Version": request.headers.get("X-Knowledge-Version") ?? "",
+        ...(process.env.ASSISTANT_SERVICE_SECRET ? {"X-Assistant-Service": process.env.ASSISTANT_SERVICE_SECRET} : {})},
       body: Buffer.concat(chunks), cache: "no-store", redirect: "error",
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(8000)])
     });
+    if (upstream.status === 409)
+      return NextResponse.json({error: "knowledge_version_mismatch"}, {status: 409});
     if (!upstream.ok) return error(upstream.status < 500 ? upstream.status : 503);
     return NextResponse.json(await upstream.json(), {headers: {"Cache-Control": "no-store"}});
   } catch { return error(503); }

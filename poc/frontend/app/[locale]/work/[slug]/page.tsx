@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { isLocale, locales, projects, slugs } from "../../../../lib/knowledge";
+import { isLocale, locales, projects, slugs, knowledgeVersion } from "../../../../lib/knowledge";
 import Assistant from "./assistant";
 
 export const dynamicParams = false;
@@ -19,6 +19,6 @@ export default async function Study({params}: {params: Promise<{locale:string,sl
     <section id="engineering"><h2 id="story-title">{ar ? "الهندسة" : "Engineering"}</h2><p>{project.solution}</p></section>
     <section id="status"><h2>{ar ? "الحالة" : "Status"}</h2><p>{project.outcome}</p></section>
     <section id="stack"><h2 id="stack-title">{ar ? "التقنيات" : "Technology"}</h2><p>{project.technologies.join(" · ")}</p></section>
-    <Assistant locale={locale} slug={slug} />
+    <Assistant locale={locale} slug={slug} version={knowledgeVersion} />
   </main>;
 }

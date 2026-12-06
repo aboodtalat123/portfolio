@@ -78,6 +78,13 @@ builder.Services.AddRateLimiter(options =>
     }
 });
 
+var knowledgeConnection = builder.Configuration.GetConnectionString("PublishedKnowledge");
+if (!string.IsNullOrWhiteSpace(knowledgeConnection))
+{
+    builder.Services.AddSingleton(_ => Npgsql.NpgsqlDataSource.Create(knowledgeConnection));
+    builder.Services.AddSingleton<IPublishedKnowledgeRepository, PostgreSqlKnowledgeRepository>();
+}
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -176,23 +183,52 @@ app.MapGet("/sitemap.xml", () =>
     return Results.Text(sitemap, "application/xml");
 });
 
-app.MapGet("/api/v1/knowledge", () => Results.Ok(new
+app.MapGet("/api/v1/knowledge", async (HttpContext context, CancellationToken cancellationToken) =>
 {
-    schemaVersion = 1,
-    en = PublicProjectCatalog.Projects("en"),
-    ar = PublicProjectCatalog.Projects("ar")
-}));
-
-app.MapGet("/api/projects", (string? lang) =>
-{
-    var culture = string.Equals(lang, "ar", StringComparison.OrdinalIgnoreCase) ? "ar" : "en";
-    return Results.Ok(PublicProjectCatalog.Cards(culture));
+    context.Response.Headers.CacheControl = "no-store";
+    var repository = context.RequestServices.GetService<IPublishedKnowledgeRepository>();
+    if (repository is null)
+        return Results.Ok(new { schemaVersion = 1, en = PublicProjectCatalog.Projects("en"), ar = PublicProjectCatalog.Projects("ar") });
+    var release = await ActiveKnowledge.ReadAsync(repository, cancellationToken);
+    if (release is null) return ActiveKnowledge.Unavailable();
+    context.Response.Headers["X-Knowledge-Release"] = release.ReleaseId.ToString();
+    return Results.Ok(new
+    {
+        schemaVersion = 1,
+        release.ReleaseId,
+        release.Digest,
+        en = release.Payload.En,
+        ar = release.Payload.Ar,
+        release.Payload.Profile,
+        release.Payload.Skills
+    });
 });
 
-app.MapGet("/api/projects/{slug}", (string slug, string? lang) =>
+app.MapGet("/api/projects", async (HttpContext context, string? lang, CancellationToken cancellationToken) =>
 {
     var culture = string.Equals(lang, "ar", StringComparison.OrdinalIgnoreCase) ? "ar" : "en";
-    var project = PublicProjectCatalog.Find(slug, culture);
+    var repository = context.RequestServices.GetService<IPublishedKnowledgeRepository>();
+    if (repository is null) return Results.Ok(PublicProjectCatalog.Cards(culture));
+    context.Response.Headers.CacheControl = "no-store";
+    var release = await ActiveKnowledge.ReadAsync(repository, cancellationToken);
+    return release is null ? ActiveKnowledge.Unavailable() :
+        Results.Ok(release.Payload.Projects(culture).Select(PublicProjectCatalog.Card).ToArray());
+});
+
+app.MapGet("/api/projects/{slug}", async (HttpContext context, string slug, string? lang, CancellationToken cancellationToken) =>
+{
+    var culture = string.Equals(lang, "ar", StringComparison.OrdinalIgnoreCase) ? "ar" : "en";
+    var repository = context.RequestServices.GetService<IPublishedKnowledgeRepository>();
+    if (repository is null)
+    {
+        var compatibility = PublicProjectCatalog.Find(slug, culture);
+        return compatibility is null ? Results.NotFound() : Results.Ok(compatibility);
+    }
+    context.Response.Headers.CacheControl = "no-store";
+    var release = await ActiveKnowledge.ReadAsync(repository, cancellationToken);
+    if (release is null) return ActiveKnowledge.Unavailable();
+    var project = release.Payload.Projects(culture).FirstOrDefault(item =>
+        string.Equals(item.Slug, slug.Trim(), StringComparison.OrdinalIgnoreCase));
     return project is null ? Results.NotFound() : Results.Ok(project);
 });
 

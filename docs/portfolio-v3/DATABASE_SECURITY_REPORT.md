@@ -1,0 +1,9 @@
+# Database security report
+
+PostgreSQL 16 local verification connected as separate non-owner login roles. The reader can select the active snapshot and pointer only. Direct private-schema reads, reader writes and access by the ungranted role were denied. The editor can author draft project content and submit it but cannot approve revisions or independently approve evidence. Reviewed content is frozen. The reviewer can inspect project revisions under an explicit read policy and execute only review operations. The publisher can execute only publication and pointer operations. An isolated non-login owner holds schemas and definer functions, which have fixed search paths and no PUBLIC execute rights.
+
+RLS is enabled on every private and delivery table; neither schema should be exposed to the Supabase Data API. Provision a separate server login inheriting talatai_reader, require TLS with certificate verification in hosted environments and keep its credentials server-side. No frontend database or privileged Supabase key is needed. The same-origin Next.js proxy forwards a scoped server-side secret for PostgreSQL-mode V1 assistant calls. Origin comparison still protects legacy browser access and is not upstream authentication for that path.
+
+The database test proved private and pending synthetic evidence is absent from the published snapshot even when an approved fixture is present. The public snapshot endpoint projects the project/profile/skills contract, and assistant retrieval receives only the database's approved evidence projection. The local tests do not establish hosted proxy trust, managed-role behavior, persistent provider quotas, or CDN-level revocation.
+
+Hosted configuration reference: [Securing the Supabase Data API](https://supabase.com/docs/guides/api/securing-your-api).
