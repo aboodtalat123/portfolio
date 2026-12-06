@@ -1,0 +1,77 @@
+name: Portfolio regression
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/portfolio-regression.yml'
+      - 'src/**'
+      - 'tests/**'
+      - 'database/**'
+      - 'poc/frontend/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  local-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 55491:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: poc/frontend/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test compatibility backend
+        run: dotnet test Portfolio.slnx -c Release --nologo
+      - name: Verify migrations and non-owner publication
+        env:
+          M01B_TEST_ADMIN: postgres
+        run: |
+          command -v psql || { sudo apt-get update && sudo apt-get install -y postgresql-client; }
+          python database/scripts/test_publication.py
+      - name: Test and generate the public frontend
+        working-directory: poc/frontend
+        run: |
+          npm ci
+          npm test
+          npm run build
+      - name: Install Chromium
+        run: |
+          python -m pip install playwright==1.60.0
+          python -m playwright install --with-deps chromium
+      - name: Check the editorial experience with reference-mode backend
+        env:
+          ASPNETCORE_ENVIRONMENT: Production
+          INTELLIGENCE_ORIGIN: http://127.0.0.1:5306
+          PORTFOLIO_FRONTEND_ORIGIN: http://127.0.0.1:3306
+        run: |
+          dotnet publish src/Portfolio.Web -c Release --no-build -o tmp/m03-ci-web
+          (cd tmp/m03-ci-web; exec dotnet Portfolio.Web.dll --urls http://127.0.0.1:5306) > /tmp/m03-backend.log 2>&1 &
+          backend_pid=$!
+          (cd poc/frontend; exec ./node_modules/.bin/next start --hostname 127.0.0.1 --port 3306) > /tmp/m03-frontend.log 2>&1 &
+          frontend_pid=$!
+          trap 'kill "$backend_pid" "$frontend_pid" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:5306/api/health
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS -o /dev/null http://127.0.0.1:3306/en
+          python tests/browser/m03_editorial.py

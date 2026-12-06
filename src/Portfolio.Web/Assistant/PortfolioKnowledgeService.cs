@@ -80,7 +80,7 @@ public sealed partial class PortfolioKnowledgeService(IHttpContextAccessor? http
         var documents = new List<AssistantKnowledgeDocument>
         {
             new("profile", ar ? "الملف المهني" : "Professional profile", "/cv" + query,
-                $"{Editorial.Identity.In(culture)} — {Editorial.Profession.In(culture)}. {Editorial.Bio.In(culture)}",
+                $"{Editorial.Identity.In(culture)} — {Editorial.Profession.In(culture)}. {Editorial.Founder.In(culture)}. {Editorial.Bio.In(culture)}",
                 ["profile", "resume", "CV", "السيرة"]),
             new("profile-experience", ar ? "الخبرة المهنية" : "Professional experience", "/cv" + query + "#experience",
                 Editorial.Experience.In(culture), ["experience", "independent", "freelance", "الخبره", "خبره"]),
@@ -104,7 +104,7 @@ public sealed partial class PortfolioKnowledgeService(IHttpContextAccessor? http
         if (RequestRelease is { } release)
         {
             if (release.Payload.Profile?.TryGetValue(culture, out var profile) == true)
-                documents[0] = documents[0] with { Content = $"{profile.Identity} — {profile.Profession}. {profile.Bio}" };
+                documents[0] = documents[0] with { Content = $"{profile.Identity} — {profile.Profession}. {Editorial.Founder.In(culture)}. {profile.Bio}" };
             if (release.Payload.Skills is { Length: > 0 } skills)
                 documents[2] = documents[2] with { Content = string.Join(" · ", skills.Select(item => ar ? item.Ar : item.En)) };
             foreach (var project in release.Payload.Projects(culture))

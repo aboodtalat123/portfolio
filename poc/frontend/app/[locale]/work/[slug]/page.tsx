@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { isLocale, locales, projects, slugs, knowledgeVersion, evidenceFor, featuresFor, architectureFor, projectAliases } from "../../../../lib/knowledge";
-import Assistant from "./assistant";
+import Assistant from "../../../../components/assistant";
 
 export const dynamicParams = false;
 export function generateStaticParams() { return locales.flatMap(locale => [...new Set([...slugs, ...Object.keys(projectAliases).map(path => path.slice(6))])].map(slug => ({locale,slug}))); }
@@ -31,6 +31,6 @@ export default async function Study({params}: {params: Promise<{locale:string,sl
       <a href={item.sourceUrl} rel="noreferrer">{ar ? "المصدر العام" : "Public source"}</a>
       {" · "}{item.sourceVersion}{" · "}<time dateTime={item.verifiedOn}>{item.verifiedOn}</time>
     </section>)}
-    <Assistant locale={locale} slug={slug} version={knowledgeVersion} />
+    <Assistant locale={locale} path={`/work/${slug}`} version={knowledgeVersion} />
   </main>;
 }

@@ -188,7 +188,7 @@ app.MapGet("/api/v1/knowledge", async (HttpContext context, CancellationToken ca
     context.Response.Headers.CacheControl = "no-store";
     var repository = context.RequestServices.GetService<IPublishedKnowledgeRepository>();
     if (repository is null)
-        return Results.Ok(new { schemaVersion = 1, en = PublicProjectCatalog.Projects("en"), ar = PublicProjectCatalog.Projects("ar") });
+        return Results.Ok(new { schemaVersion = 1, en = PublicProjectCatalog.Projects("en"), ar = PublicProjectCatalog.Projects("ar"), profile = Editorial.PublicProfiles() });
     var release = await ActiveKnowledge.ReadAsync(repository, cancellationToken);
     if (release is null) return ActiveKnowledge.Unavailable();
     context.Response.Headers["X-Knowledge-Release"] = release.ReleaseId.ToString();

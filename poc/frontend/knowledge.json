@@ -442,5 +442,17 @@
       ]
     }
   ],
-  "revision": "461721f1bebe7764c0dcb431d48cd8f594f54867268f0ff5f533cc9fd5d986d0"
+  "profile": {
+    "en": {
+      "identity": "Abd Alrahman Talat Abu Salem",
+      "profession": "Applied AI Engineer · Full-Stack Software Developer",
+      "bio": "I build software that understands the systems people work in. My work connects grounded AI, reliable data workflows and full-stack product engineering."
+    },
+    "ar": {
+      "identity": "عبد الرحمن طلعت أبو سالم",
+      "profession": "مهندس ذكاء اصطناعي تطبيقي · مطور برمجيات متكاملة",
+      "bio": "أبني برمجيات تفهم الأنظمة التي يعمل فيها الناس، وأجمع بين الذكاء الاصطناعي المدعوم بالأدلة وتدفقات البيانات الموثوقة وهندسة المنتجات المتكاملة."
+    }
+  },
+  "revision": "eb384990cd73799e13c8fecf0f918d7898961eef09c26896a39e8035f769cc65"
 }
