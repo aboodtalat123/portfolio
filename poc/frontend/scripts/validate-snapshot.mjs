@@ -29,5 +29,44 @@ export function validateSnapshot(data) {
   if ((data.releaseId !== undefined || data.digest !== undefined) &&
       (!guid.test(data.releaseId) || !/^[0-9a-f]{64}$/.test(data.digest)))
     throw new Error("Invalid publication version");
+  if (data.releaseId !== undefined) {
+    const ids = new Map(data.en.map(project => [project.slug, project.id]));
+    for (const locale of ["ar", "en"]) {
+      const profile = data.profile?.[locale];
+      if (!profile || !["identity", "profession", "bio"].every(field => nonempty(profile[field])))
+        throw new Error("Incomplete localized profile");
+    }
+    if (!Array.isArray(data.skills) || !data.skills.length ||
+      !data.skills.every(item => nonempty(item.en) && nonempty(item.ar)))
+      throw new Error("Invalid skills");
+    if (!data.aliases || typeof data.aliases !== "object" || Array.isArray(data.aliases) ||
+      !Object.entries(data.aliases).every(([path, canonical]) =>
+        /^\/work\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path) && ids.has(canonical) &&
+        (!ids.has(path.slice(6)) || path.slice(6) === canonical)))
+      throw new Error("Invalid aliases");
+    for (const notes of [data.features, data.architecture]) {
+      if (!Array.isArray(notes) || !notes.every(note =>
+        Object.keys(note).every(key => ["projectSlug","id","en","ar"].includes(key)) &&
+        ids.has(note.projectSlug) && nonempty(note.id) && nonempty(note.en) && nonempty(note.ar)))
+        throw new Error("Invalid feature or architecture notes");
+    }
+    const allowedEvidence = new Set(["projectId","projectSlug","sourceId","anchor","claimEn","claimAr",
+      "limitEn","limitAr","sourceUrl","sourceVersion","verifiedOn"]);
+    if (!Array.isArray(data.evidence) || new Set(data.evidence.map(item => item.sourceId)).size !== data.evidence.length ||
+        !data.evidence.every(item => {
+          if (!Object.keys(item).every(key => allowedEvidence.has(key)) || !ids.has(item.projectSlug) ||
+              ids.get(item.projectSlug) !== item.projectId || !slug.test(item.sourceId) ||
+              item.anchor !== "evidence-" + item.sourceId ||
+              !["claimEn","claimAr","limitEn","limitAr","sourceVersion"].every(field => nonempty(item[field])) ||
+              !/^\d{4}-\d{2}-\d{2}$/.test(item.verifiedOn)) return false;
+          try {
+            const source = new URL(item.sourceUrl);
+            return source.protocol === "https:" && !source.username && !source.password && !source.search &&
+              !source.port && source.hostname.includes(".") && !/^[0-9.]+$/.test(source.hostname) &&
+              !/(^|\.)(local|localhost|internal|test|invalid)$/.test(source.hostname);
+          } catch { return false; }
+        }))
+      throw new Error("Invalid approved evidence projection");
+  }
   return data;
 }
