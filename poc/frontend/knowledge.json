@@ -1,0 +1,446 @@
+{
+  "schemaVersion": 1,
+  "en": [
+    {
+      "id": "3f52e32f-9067-4af5-a699-c37f4971262e",
+      "slug": "reusable-site-ai",
+      "title": "Safe Site-Aware AI Layer",
+      "category": "Reusable AI Integration System",
+      "summary": "I designed and built a reusable AI layer that can be adapted to existing websites without direct database access. It combines site-wide knowledge with the user's live current page, answers from accessible content, cites exact source pages, and can take the user to the relevant route.",
+      "challenge": "Large websites scatter useful information across many routes. Generic chatbots do not know what the user is currently seeing, cannot reliably cite the right page, and often require risky or unrealistic access to internal systems.",
+      "solution": "A Chrome Manifest V3 extension and FastAPI service read the visible page at question time, retrieve supporting knowledge from sanitized site content, prioritize live context, and return grounded answers with exact-page navigation. SQLite and ChromaDB keep each website and user workspace isolated.",
+      "role": "Product concept, system architecture, site adapters, safe discovery, URL canonicalization, retrieval and grounding, Chrome extension UX, automated tests, and deployment.",
+      "outcome": "The same core architecture was proven on an authenticated Oracle APEX university portal and Taqat Academy. Both integrations work from user-accessible content without collecting credentials or connecting the assistant directly to either website database.",
+      "completedYear": 2026,
+      "isFeatured": true,
+      "previewUrl": null,
+      "repositoryUrl": null,
+      "media": [
+        {
+          "path": "/media/projects/site-ai-showcase.png",
+          "altText": "Reusable site-aware AI assistant integrated across university, learning, and service platforms",
+          "isThumbnail": true,
+          "sortOrder": 0
+        }
+      ],
+      "technologies": [
+        "ChromaDB",
+        "Chrome Extension",
+        "Docker",
+        "FastAPI",
+        "Gemini",
+        "JavaScript",
+        "RAG",
+        "SQLite"
+      ]
+    },
+    {
+      "id": "71f0db44-f94b-4e76-bbd8-f482833bc4ef",
+      "slug": "dr-solution",
+      "title": "Dr. Solution",
+      "category": "Live AI Study Product",
+      "summary": "A local-first academic workspace for documents, images and lectures.",
+      "challenge": "Students need understandable study material without losing the figures, tables and relationships present in the original.",
+      "solution": "OCR and layout analysis locate text regions. Translation overlays on a separate clean page preserve figures and tables where feasible, while the original remains available for comparison. Incremental preparation checkpoints completed work. A source-grounded tutor, assessment questions, spaced repetition and standalone HTML exports support review.",
+      "role": "Full-Stack & Applied AI Developer",
+      "outcome": "The study library is local-first. Google Drive snapshots are manual; provider-dependent analysis and external lecture access depend on availability.",
+      "completedYear": 2026,
+      "isFeatured": true,
+      "previewUrl": "https://dr-solution.onrender.com",
+      "repositoryUrl": "https://github.com/aboodtalat123/dr-solution",
+      "media": [
+        {
+          "path": "/media/projects/dr-solution-showcase.png",
+          "altText": "Dr. Solution AI academic study platform for explanation, translation, quizzes, and HTML reports",
+          "isThumbnail": true,
+          "sortOrder": 0
+        }
+      ],
+      "technologies": [
+        "Python",
+        "FastAPI",
+        "PyMuPDF",
+        "RapidOCR",
+        "OpenCV",
+        "IndexedDB",
+        "PWA"
+      ]
+    },
+    {
+      "id": "b4d652a0-25df-49d1-b148-677d060754b2",
+      "slug": "fairaid-gaza",
+      "title": "FairAid Gaza",
+      "category": "Aid Operations Platform",
+      "summary": "Role-aware coordination for humanitarian registration and distribution.",
+      "challenge": "Teams need to coordinate the same aid types across locations and time windows while preserving operational accountability.",
+      "solution": "Built enrollment, organization verification, distribution plans, capacity and conflict checks, delivery tracking, dashboards and audit history.",
+      "role": "Software Developer",
+      "outcome": "The code implements distribution workflows. A separate knowledge assistant remains a prototype; adoption is unverified.",
+      "completedYear": 2026,
+      "isFeatured": true,
+      "previewUrl": "https://nrcapp.onrender.com",
+      "repositoryUrl": "https://github.com/aboodtalat123/NRCAPP",
+      "media": [
+        {
+          "path": "/media/projects/fairaid-nrcapp-showcase.png",
+          "altText": "NRCAPP aid coordination platform with AI assistant dashboard",
+          "isThumbnail": true,
+          "sortOrder": 0
+        }
+      ],
+      "technologies": [
+        "C#",
+        "ASP.NET Core",
+        "Blazor",
+        "EF Core",
+        "SQLite / SQL Server"
+      ]
+    },
+    {
+      "id": "04526f1a-0218-475f-b989-72a10d6f5e41",
+      "slug": "video-goals-extractor",
+      "title": "Video Goals Extractor",
+      "category": "AI Media Automation Lab",
+      "summary": "A local web app and CLI that processes YouTube videos and playlists, extracts slide frames, reads Arabic and English learning goals with OCR or vision AI, and exports structured reports.",
+      "challenge": "Course videos hide structured learning goals inside transient slides that are slow to review manually across long playlists.",
+      "solution": "A media pipeline downloads permitted inputs, samples frames, detects useful slides, applies OCR or vision analysis, deduplicates results, and exports a reviewable report.",
+      "role": "Pipeline design, local web interface, CLI workflow, media processing, OCR and vision integration, and structured export.",
+      "outcome": "A focused automation tool that converts long-form educational video material into a concise, reviewable set of learning goals.",
+      "completedYear": 2026,
+      "isFeatured": false,
+      "previewUrl": null,
+      "repositoryUrl": "https://github.com/aboodtalat123/video-goals-extractor",
+      "media": [
+        {
+          "path": "/media/projects/video-goals-cover.png",
+          "altText": "Video Goals Extractor local web interface",
+          "isThumbnail": true,
+          "sortOrder": 0
+        }
+      ],
+      "technologies": [
+        "Claude Vision",
+        "FFmpeg",
+        "FastAPI",
+        "Python",
+        "Tesseract OCR",
+        "yt-dlp"
+      ]
+    },
+    {
+      "id": "524702e9-acf0-473f-ab21-e26952bc2957",
+      "slug": "siteaware-ai",
+      "title": "SiteAware AI",
+      "category": "Engineering project",
+      "summary": "The application intelligence layer for governed AI agents.",
+      "challenge": "Assistance in complex applications needs current interface context, verified routes and approved knowledge.",
+      "solution": "Authorized discovery observes the DOM and accessibility structure. Semantic learning builds an application map of pages, goals and routes. Hybrid retrieval connects approved documents with current-page context, while procedural reasoning checks evidence for navigation paths. Studio configures knowledge, the extension observes authorized interfaces, and the widget delivers contextual guidance.",
+      "role": "Founder & Applied AI Engineer",
+      "outcome": "Guide-only today. Policy-aware planning, approval binding, preflight, independent outcome verification and audit records form the agent foundations. Live external execution is disabled and integrated validation continues.",
+      "completedYear": 0,
+      "isFeatured": true,
+      "previewUrl": null,
+      "repositoryUrl": null,
+      "media": [],
+      "technologies": [
+        "Python",
+        "FastAPI",
+        "React",
+        "TypeScript",
+        "PostgreSQL",
+        "pgvector"
+      ]
+    },
+    {
+      "id": "f0591ba3-da9d-4594-b903-ab6129ccbde7",
+      "slug": "tebiha",
+      "title": "TEBIHA · تبيها",
+      "category": "Engineering project",
+      "summary": "Arabic-first Saudi B2B sourcing and procurement. وش تبي؟ نلقاه ونوصله لك",
+      "challenge": "Buyers need to turn incomplete requirements into comparable product and supplier candidates.",
+      "solution": "Text, images and links become structured product intent. Multi-provider discovery normalizes and deduplicates candidates before ranking them with linked evidence. Contextual assistance supports RFQs, quotations and orders. Supplier identity resolution and landed-cost calculation have local foundations.",
+      "role": "Technical Product Lead & Full-Stack Developer",
+      "outcome": "Search and procurement workflows have been demonstrated in development and preview. Commercial launch, live payments and end-to-end procurement remain unverified.",
+      "completedYear": 0,
+      "isFeatured": false,
+      "previewUrl": null,
+      "repositoryUrl": null,
+      "media": [],
+      "technologies": [
+        "Next.js",
+        "TypeScript",
+        "FastAPI",
+        "Gemini",
+        "Supabase"
+      ]
+    },
+    {
+      "id": "2e762d16-5efe-45ec-80f5-d6b746b1dff2",
+      "slug": "level-up-pos",
+      "title": "LEVEL UP POS",
+      "category": "Engineering project",
+      "summary": "An offline-first point of sale and accounting system for café operations.",
+      "challenge": "Sales and accounting must stay usable during connectivity loss and remain auditable after synchronization.",
+      "solution": "Immutable operations feed deterministic double-entry projections. The system models sales, receivables, partial payments, inventory, wages and deposits. Multi-device synchronization and auditable corrections preserve history. The Arabic assistant requires confirmation for ledger actions.",
+      "role": "Full-Stack Developer & System Designer",
+      "outcome": "Verification was conducted in staging. Production financial readiness remains unverified.",
+      "completedYear": 0,
+      "isFeatured": false,
+      "previewUrl": null,
+      "repositoryUrl": null,
+      "media": [],
+      "technologies": [
+        "TypeScript",
+        "PWA",
+        "Capacitor",
+        "SQLite",
+        "Cloudflare Workers / D1"
+      ]
+    },
+    {
+      "id": "2dc966f2-6a75-4e7e-a780-a82e04980487",
+      "slug": "wesal-mabrouk",
+      "title": "Mabrouk / Wesal",
+      "category": "Engineering project",
+      "summary": "A contextual assistant for venue discovery and booking guidance.",
+      "challenge": "Venue recommendations depend on preserving budget, capacity and location across turns.",
+      "solution": "Contributed to constraint-preserving recommendations, trusted retrieval, registered navigation and non-submitting booking drafts. Knowledge Studio supports reviewed knowledge and workflows for unanswered questions.",
+      "role": "AI Engineering Contributor · Team project",
+      "outcome": "Team engineering and offline evaluation. Booking assistance prepares drafts for user review.",
+      "completedYear": 0,
+      "isFeatured": false,
+      "previewUrl": null,
+      "repositoryUrl": null,
+      "media": [],
+      "technologies": [
+        "C#",
+        "ASP.NET Core",
+        "PostgreSQL",
+        "Next.js",
+        "Gemini"
+      ]
+    }
+  ],
+  "ar": [
+    {
+      "id": "3f52e32f-9067-4af5-a699-c37f4971262e",
+      "slug": "reusable-site-ai",
+      "title": "طبقة ذكاء آمنة ومدركة للموقع",
+      "category": "نظام دمج ذكاء اصطناعي قابل لإعادة الاستخدام",
+      "summary": "صممت وطورت طبقة ذكاء قابلة للتكييف مع المواقع القائمة دون وصول مباشر إلى قواعد بياناتها. تجمع معرفة الموقع مع الصفحة المفتوحة للمستخدم، وتجيب من المحتوى المتاح، وتوثق المصدر الدقيق، وتوجه المستخدم إلى الصفحة المناسبة.",
+      "challenge": "تتوزع المعلومات داخل المواقع الكبيرة بين مسارات كثيرة، بينما لا تعرف روبوتات الدردشة العامة ما يراه المستخدم الآن ولا تستطيع دائماً توثيق الصفحة الصحيحة، وقد تتطلب صلاحيات داخلية غير مناسبة.",
+      "solution": "إضافة Chrome Manifest V3 وخدمة FastAPI تقرآن الصفحة الظاهرة وقت السؤال، وتسترجعان الأدلة من محتوى الموقع المنظف، وتعطيان أولوية للسياق الحي، ثم تعيدان إجابة موثقة مع انتقال للصفحة الدقيقة. تعزل SQLite وChromaDB كل موقع ومساحة مستخدم.",
+      "role": "فكرة المنتج ومعمارية النظام ومحولات المواقع والاستكشاف الآمن وتوحيد الروابط والاسترجاع والتوثيق وتجربة الإضافة والاختبارات والنشر.",
+      "outcome": "تم إثبات النواة نفسها على بوابة جامعة موثقة مبنية بـOracle APEX ومنصة طاقات، دون جمع كلمات المرور أو ربط المساعد مباشرة بقاعدة بيانات أي موقع.",
+      "completedYear": 2026,
+      "isFeatured": true,
+      "previewUrl": null,
+      "repositoryUrl": null,
+      "media": [
+        {
+          "path": "/media/projects/site-ai-showcase.png",
+          "altText": "مساعد ذكاء مدرك للموقع مدمج مع بوابات جامعية وتعليمية وخدمية",
+          "isThumbnail": true,
+          "sortOrder": 0
+        }
+      ],
+      "technologies": [
+        "ChromaDB",
+        "Chrome Extension",
+        "Docker",
+        "FastAPI",
+        "Gemini",
+        "JavaScript",
+        "RAG",
+        "SQLite"
+      ]
+    },
+    {
+      "id": "71f0db44-f94b-4e76-bbd8-f482833bc4ef",
+      "slug": "dr-solution",
+      "title": "Dr. Solution",
+      "category": "منتج تعلم حي بالذكاء الاصطناعي",
+      "summary": "مساحة تعلم محلية أولاً للمستندات والصور والمحاضرات.",
+      "challenge": "يحتاج الطلاب إلى مواد دراسية واضحة مع الحفاظ على الأشكال والجداول والعلاقات في المصدر.",
+      "solution": "يتعرف النظام على مناطق النص عبر OCR وتحليل التخطيط. تحافظ طبقات الترجمة فوق صفحة منفصلة على الرسوم والجداول حيثما أمكن، وتبقى الصفحة الأصلية متاحة للمقارنة. يحفظ التحضير التدريجي العمل المنجز عند نقاط الاستئناف، ويدعم المراجعة بمساعد مرتبط بالمصادر وأسئلة تقييم وتكرار متباعد وتصدير HTML.",
+      "role": "مطور برمجيات متكاملة وذكاء اصطناعي تطبيقي",
+      "outcome": "مكتبة الدراسة محلية أولاً. لقطات Google Drive يدوية، ويتوقف تحليل المزود والوصول إلى المحاضرات الخارجية على التوافر.",
+      "completedYear": 2026,
+      "isFeatured": true,
+      "previewUrl": "https://dr-solution.onrender.com",
+      "repositoryUrl": "https://github.com/aboodtalat123/dr-solution",
+      "media": [
+        {
+          "path": "/media/projects/dr-solution-showcase.png",
+          "altText": "منصة Dr. Solution الأكاديمية للشرح والترجمة والأسئلة وتقارير HTML",
+          "isThumbnail": true,
+          "sortOrder": 0
+        }
+      ],
+      "technologies": [
+        "Python",
+        "FastAPI",
+        "PyMuPDF",
+        "RapidOCR",
+        "OpenCV",
+        "IndexedDB",
+        "PWA"
+      ]
+    },
+    {
+      "id": "b4d652a0-25df-49d1-b148-677d060754b2",
+      "slug": "fairaid-gaza",
+      "title": "FairAid Gaza",
+      "category": "منصة عمليات المساعدات",
+      "summary": "تنسيق للتسجيل والتوزيع الإنساني وفق الصلاحيات.",
+      "challenge": "تحتاج الفرق إلى تنسيق أنواع المساعدات عبر القطاعات والفترات مع الحفاظ على المساءلة التشغيلية.",
+      "solution": "طورت التسجيل والتحقق من المؤسسات وخطط التوزيع وفحوص السعة والتعارض ومتابعة التسليم ولوحات التشغيل وسجل التدقيق.",
+      "role": "مطور برمجيات",
+      "outcome": "ينفذ النظام تدفقات التوزيع، ويبقى المساعد المعرفي المنفصل نموذجاً أولياً. التبني المؤسسي غير متحقق.",
+      "completedYear": 2026,
+      "isFeatured": true,
+      "previewUrl": "https://nrcapp.onrender.com",
+      "repositoryUrl": "https://github.com/aboodtalat123/NRCAPP",
+      "media": [
+        {
+          "path": "/media/projects/fairaid-nrcapp-showcase.png",
+          "altText": "منصة NRCAPP لتنسيق الإغاثة مع لوحة ذكاء اصطناعي",
+          "isThumbnail": true,
+          "sortOrder": 0
+        }
+      ],
+      "technologies": [
+        "C#",
+        "ASP.NET Core",
+        "Blazor",
+        "EF Core",
+        "SQLite / SQL Server"
+      ]
+    },
+    {
+      "id": "04526f1a-0218-475f-b989-72a10d6f5e41",
+      "slug": "video-goals-extractor",
+      "title": "أداة استخراج أهداف الفيديو",
+      "category": "مختبر أتمتة وسائط بالذكاء الاصطناعي",
+      "summary": "تطبيق ويب محلي وأداة أوامر لمعالجة فيديوهات وقوائم YouTube واستخراج إطارات الشرائح وقراءة الأهداف العربية والإنجليزية عبر OCR أو الذكاء البصري وتصدير تقارير منظمة.",
+      "challenge": "تُخفى أهداف التعلم داخل شرائح سريعة الظهور في فيديوهات طويلة، ما يجعل مراجعتها يدويًا بطيئة خصوصًا عبر قوائم كاملة.",
+      "solution": "مسار وسائط يجلب المدخلات المسموحة ويأخذ عينات من الإطارات ويكشف الشرائح المفيدة ويطبق OCR أو التحليل البصري ثم يزيل التكرار ويصدر تقريرًا قابلًا للمراجعة.",
+      "role": "تصميم المسار وواجهة الويب المحلية وأداة الأوامر ومعالجة الوسائط ودمج OCR والذكاء البصري والتصدير المنظم.",
+      "outcome": "أداة مركزة تحول المادة التعليمية المرئية الطويلة إلى مجموعة مختصرة وقابلة للمراجعة من أهداف التعلم.",
+      "completedYear": 2026,
+      "isFeatured": false,
+      "previewUrl": null,
+      "repositoryUrl": "https://github.com/aboodtalat123/video-goals-extractor",
+      "media": [
+        {
+          "path": "/media/projects/video-goals-cover.png",
+          "altText": "واجهة أداة استخراج أهداف الفيديو المحلية",
+          "isThumbnail": true,
+          "sortOrder": 0
+        }
+      ],
+      "technologies": [
+        "Claude Vision",
+        "FFmpeg",
+        "FastAPI",
+        "Python",
+        "Tesseract OCR",
+        "yt-dlp"
+      ]
+    },
+    {
+      "id": "524702e9-acf0-473f-ab21-e26952bc2957",
+      "slug": "siteaware-ai",
+      "title": "SiteAware AI",
+      "category": "مشروع هندسي",
+      "summary": "طبقة ذكاء التطبيقات للوكلاء الخاضعين للضوابط.",
+      "challenge": "تحتاج المساعدة في التطبيقات المعقدة إلى سياق الواجهة الحالية ومسارات متحققة ومعرفة معتمدة.",
+      "solution": "يرصد الاكتشاف المصرح به بنية الواجهة وشجرة إمكانية الوصول. يبني التعلم الدلالي خريطة للصفحات والأهداف والمسارات. يربط الاسترجاع الهجين المستندات المعتمدة بسياق الصفحة، ويتحقق الاستدلال الإجرائي من أدلة المسار. يضبط الاستوديو المعرفة، وترصد الإضافة الواجهات المصرح بها، ويقدم المساعد المدمج الإرشاد.",
+      "role": "المؤسس ومهندس الذكاء الاصطناعي التطبيقي",
+      "outcome": "الوضع الحالي للإرشاد. يشمل أساس الوكلاء التخطيط وفق السياسات وربط الموافقات والتحقق المسبق والتحقق المستقل من النتائج وسجل التدقيق. التنفيذ الخارجي الحقيقي معطل والتحقق المتكامل مستمر.",
+      "completedYear": 0,
+      "isFeatured": true,
+      "previewUrl": null,
+      "repositoryUrl": null,
+      "media": [],
+      "technologies": [
+        "Python",
+        "FastAPI",
+        "React",
+        "TypeScript",
+        "PostgreSQL",
+        "pgvector"
+      ]
+    },
+    {
+      "id": "f0591ba3-da9d-4594-b903-ab6129ccbde7",
+      "slug": "tebiha",
+      "title": "TEBIHA · تبيها",
+      "category": "مشروع هندسي",
+      "summary": "منصة سعودية عربية للتوريد والمشتريات بين الشركات. وش تبي؟ نلقاه ونوصله لك",
+      "challenge": "يحتاج المشترون إلى تحويل المتطلبات الأولية إلى منتجات وموردين يمكن المقارنة بينهم.",
+      "solution": "تتحول النصوص والصور والروابط إلى متطلبات منظمة. يوحد البحث متعدد المصادر النتائج ويزيل التكرار قبل ترتيبها مع أدلتها. يدعم المساعد السياقي طلبات عروض الأسعار والعروض والطلبات. توجد أسس محلية لتوحيد هوية المورد وحساب التكلفة الواصلة.",
+      "role": "قائد المنتج التقني ومطور برمجيات متكاملة",
+      "outcome": "جرى عرض البحث وتدفقات المشتريات في التطوير والمعاينة. لم يُتحقق من الإطلاق التجاري أو الدفع الحي أو المشتريات من البداية إلى النهاية.",
+      "completedYear": 0,
+      "isFeatured": false,
+      "previewUrl": null,
+      "repositoryUrl": null,
+      "media": [],
+      "technologies": [
+        "Next.js",
+        "TypeScript",
+        "FastAPI",
+        "Gemini",
+        "Supabase"
+      ]
+    },
+    {
+      "id": "2e762d16-5efe-45ec-80f5-d6b746b1dff2",
+      "slug": "level-up-pos",
+      "title": "LEVEL UP POS",
+      "category": "مشروع هندسي",
+      "summary": "نظام نقاط بيع ومحاسبة للمقاهي يعمل محلياً أولاً.",
+      "challenge": "يجب أن يبقى البيع والمحاسبة قابلين للاستخدام عند انقطاع الاتصال وأن تظل العمليات قابلة للتدقيق بعد المزامنة.",
+      "solution": "يغذي سجل العمليات الثابت إسقاطات حتمية للقيد المزدوج. يدير النظام البيع والذمم والدفعات الجزئية والمخزون والأجور والعربون. تحفظ المزامنة والتصحيحات القابلة للتدقيق تاريخ العمليات. يطلب المساعد العربي تأكيد إجراءات دفتر الحسابات.",
+      "role": "مطور برمجيات متكاملة ومصمم النظام",
+      "outcome": "أُجري التحقق في بيئة الاختبار المرحلي، ولا تزال الجاهزية المالية للإنتاج غير متحققة.",
+      "completedYear": 0,
+      "isFeatured": false,
+      "previewUrl": null,
+      "repositoryUrl": null,
+      "media": [],
+      "technologies": [
+        "TypeScript",
+        "PWA",
+        "Capacitor",
+        "SQLite",
+        "Cloudflare Workers / D1"
+      ]
+    },
+    {
+      "id": "2dc966f2-6a75-4e7e-a780-a82e04980487",
+      "slug": "wesal-mabrouk",
+      "title": "Mabrouk / Wesal",
+      "category": "مشروع هندسي",
+      "summary": "مساعد سياقي لاكتشاف القاعات والإرشاد إلى الحجز.",
+      "challenge": "تعتمد توصيات القاعات على الحفاظ على قيود الميزانية والسعة والموقع عبر الحوار.",
+      "solution": "ساهمت في توصيات تحافظ على القيود واسترجاع المعرفة الموثوقة والتنقل المسجل ومسودات الحجز دون إرسال. يدعم استوديو المعرفة مراجعة المعرفة ومعالجة الأسئلة التي لم تُجب.",
+      "role": "مساهم في هندسة الذكاء الاصطناعي · مشروع فريق",
+      "outcome": "هندسة وتقييم محلي ضمن الفريق. تجهز المساعدة مسودات حجز يراجعها المستخدم.",
+      "completedYear": 0,
+      "isFeatured": false,
+      "previewUrl": null,
+      "repositoryUrl": null,
+      "media": [],
+      "technologies": [
+        "C#",
+        "ASP.NET Core",
+        "PostgreSQL",
+        "Next.js",
+        "Gemini"
+      ]
+    }
+  ],
+  "revision": "461721f1bebe7764c0dcb431d48cd8f594f54867268f0ff5f533cc9fd5d986d0"
+}
