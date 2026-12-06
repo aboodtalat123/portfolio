@@ -1,5 +1,5 @@
 @page "/work/{Slug}"
-@inject IProjectRepository ProjectRepository
+@inject PublicProjectCatalog ProjectCatalog
 
 <PageTitle>@(study is not null ? $"{study.Title} | TalatAI" : project is null ? T("Project not found", "المشروع غير موجود") : $"{project.Title} | {T("ABD ALRAHMAN TALAT ABUSALEM", "عبد الرحمن أبو سالم")}")</PageTitle>
 <HeadContent>
@@ -148,7 +148,7 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        project = await ProjectRepository.GetBySlugAsync(Slug, Culture);
+        project = await ProjectCatalog.FindAsync(Slug, Culture);
     }
 
     private sealed record Fact(string Label, string Value);

@@ -78,6 +78,8 @@ builder.Services.AddRateLimiter(options =>
     }
 });
 
+builder.Services.AddScoped<PublicProjectCatalog>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -134,11 +136,11 @@ app.MapGet("/robots.txt", () =>
 });
 
 app.MapGet("/sitemap.xml", async (
-    IProjectRepository projects,
+    PublicProjectCatalog projects,
     CancellationToken cancellationToken) =>
 {
     const string origin = Editorial.PublicOrigin;
-    var publishedProjects = await projects.GetPublishedAsync("en", cancellationToken);
+    var publishedProjects = await projects.ListAsync("en", cancellationToken);
     var urls = new List<string>
     {
         $"""
@@ -158,7 +160,6 @@ app.MapGet("/sitemap.xml", async (
     };
 
     var paths = publishedProjects.Select(project => $"/work/{project.Slug}")
-        .Concat(Editorial.Work.Select(project => project.Path))
         .Concat(["/cv", "/pitch", "/privacy"])
         .Distinct(StringComparer.Ordinal);
     urls.AddRange(paths.Select(path => $"""
@@ -181,21 +182,21 @@ app.MapGet("/sitemap.xml", async (
 
 app.MapGet("/api/projects", async (
     string? lang,
-    IProjectRepository projects,
+    PublicProjectCatalog projects,
     CancellationToken cancellationToken) =>
 {
     var culture = string.Equals(lang, "ar", StringComparison.OrdinalIgnoreCase) ? "ar" : "en";
-    return Results.Ok(await projects.GetPublishedAsync(culture, cancellationToken));
+    return Results.Ok(await projects.ListAsync(culture, cancellationToken));
 });
 
 app.MapGet("/api/projects/{slug}", async (
     string slug,
     string? lang,
-    IProjectRepository projects,
+    PublicProjectCatalog projects,
     CancellationToken cancellationToken) =>
 {
     var culture = string.Equals(lang, "ar", StringComparison.OrdinalIgnoreCase) ? "ar" : "en";
-    var project = await projects.GetBySlugAsync(slug, culture, cancellationToken);
+    var project = await projects.FindAsync(slug, culture, cancellationToken);
     return project is null ? Results.NotFound() : Results.Ok(project);
 });
 
