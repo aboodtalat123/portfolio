@@ -1,9 +1,9 @@
-using Portfolio.Core.Abstractions;
+using Portfolio.Infrastructure.Persistence;
 using Portfolio.Core.Models;
 
 namespace Portfolio.Web;
 
-public sealed class PublicProjectCatalog(IProjectRepository repository)
+public static class PublicProjectCatalog
 {
     private static readonly IReadOnlyDictionary<string, Guid> ProjectIds =
         new Dictionary<string, Guid>(StringComparer.Ordinal)
@@ -16,32 +16,32 @@ public sealed class PublicProjectCatalog(IProjectRepository repository)
             ["wesal-mabrouk"] = new("2dc966f2-6a75-4e7e-a780-a82e04980487")
         };
 
-    public async Task<ProjectDetail?> FindAsync(string slug, string culture, CancellationToken cancellationToken = default)
-    {
-        slug = slug.Trim().ToLowerInvariant();
-        var study = PortfolioKnowledgeCatalog.FeaturedStudies.FirstOrDefault(item => item.Slug == slug);
-        var existing = await repository.GetBySlugAsync(slug, culture, cancellationToken);
-        return study is null ? existing : Project(study, existing, culture);
-    }
+    private static readonly IReadOnlyList<ProjectDetail> English = Build("en");
+    private static readonly IReadOnlyList<ProjectDetail> Arabic = Build("ar");
 
-    public async Task<IReadOnlyList<ProjectCard>> ListAsync(string culture, CancellationToken cancellationToken = default)
+    public static IReadOnlyList<ProjectDetail> Projects(string culture) => culture == "ar" ? Arabic : English;
+
+    public static ProjectDetail? Find(string slug, string culture) =>
+        Projects(culture).FirstOrDefault(item => string.Equals(item.Slug, slug.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    public static IReadOnlyList<ProjectCard> Cards(string culture) => Projects(culture).Select(detail =>
     {
-        var existing = await repository.GetPublishedAsync(culture, cancellationToken);
+        var thumbnail = detail.Media.FirstOrDefault();
+        return new ProjectCard(detail.Id, detail.Slug, detail.Title, detail.Category, detail.Summary,
+            detail.CompletedYear, detail.IsFeatured, detail.PreviewUrl, detail.RepositoryUrl,
+            thumbnail?.Path, thumbnail?.AltText, detail.Technologies);
+    }).ToArray();
+
+    private static IReadOnlyList<ProjectDetail> Build(string culture)
+    {
+        var seeds = PortfolioDatabase.ReadPublishedSeeds(culture);
         var studies = PortfolioKnowledgeCatalog.FeaturedStudies.ToDictionary(item => item.Slug, StringComparer.Ordinal);
-        var cards = existing.Select(card => studies.TryGetValue(card.Slug, out var study) ? card with
-        {
-            Title = study.Title,
-            Summary = study.Summary.In(culture),
-            Technologies = GetTechnologies(study)
-        } : card).ToList();
-        var existingSlugs = existing.Select(card => card.Slug).ToHashSet(StringComparer.Ordinal);
-        cards.AddRange(studies.Values.Where(study => !existingSlugs.Contains(study.Slug)).Select(study =>
-        {
-            var detail = Project(study, null, culture);
-            return new ProjectCard(detail.Id, detail.Slug, detail.Title, detail.Category, detail.Summary,
-                detail.CompletedYear, detail.IsFeatured, detail.PreviewUrl, detail.RepositoryUrl, null, null, detail.Technologies);
-        }));
-        return cards;
+        var projects = seeds.Select(seed => studies.TryGetValue(seed.Slug, out var study)
+            ? Project(study, seed, culture) : seed).ToList();
+        var existing = projects.Select(project => project.Slug).ToHashSet(StringComparer.Ordinal);
+        projects.AddRange(studies.Values.Where(study => !existing.Contains(study.Slug))
+            .Select(study => Project(study, null, culture)));
+        return projects.AsReadOnly();
     }
 
     private static ProjectDetail Project(WorkStudy study, ProjectDetail? existing, string culture)

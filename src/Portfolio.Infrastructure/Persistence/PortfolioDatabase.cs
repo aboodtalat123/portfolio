@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Portfolio.Core.Entities;
+using Portfolio.Core.Models;
 
 namespace Portfolio.Infrastructure.Persistence;
 
@@ -30,6 +31,22 @@ public static class PortfolioDatabase
         IReadOnlyList<TranslationSeed> Translations,
         IReadOnlyList<string> TechnologySlugs,
         MediaSeed Media);
+
+    public static IReadOnlyList<ProjectDetail> ReadPublishedSeeds(string culture)
+    {
+        var technologies = TechnologySeeds().ToDictionary(item => item.Slug, item => item.Name);
+        return ProjectSeeds().OrderByDescending(item => item.IsFeatured).ThenBy(item => item.SortOrder)
+            .Select(seed =>
+            {
+                var text = seed.Translations.Single(item => item.Culture == culture);
+                var media = new ProjectMediaItem(seed.Media.Path,
+                    culture == "ar" ? seed.Media.AltAr : seed.Media.AltEn, true, 0);
+                return new ProjectDetail(seed.Id, seed.Slug, text.Title, text.Category, text.Summary,
+                    text.Challenge, text.Solution, text.Role, text.Outcome, seed.CompletedYear, seed.IsFeatured,
+                    seed.PreviewUrl, seed.RepositoryUrl, [media],
+                    seed.TechnologySlugs.Select(slug => technologies[slug]).Order(StringComparer.Ordinal).ToArray());
+            }).ToArray();
+    }
 
     public static async Task InitializeAsync(
         PortfolioDbContext dbContext,

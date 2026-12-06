@@ -19,12 +19,8 @@ public static partial class AssistantRequestValidator
         "contact", "lab", "challenge", "engineering", "status", "stack"
     };
 
-    private static readonly HashSet<string> AllowedProjectSlugs = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "reusable-site-ai",
-        "dr-solution",
-        "fairaid-gaza", "siteaware-ai", "tebiha", "level-up-pos", "wesal-mabrouk", "video-goals-extractor"
-    };
+    private static readonly HashSet<string> AllowedProjectSlugs = PublicProjectCatalog.Projects("en")
+        .Select(project => project.Slug).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     public static bool TryValidate(
         AssistantChatRequest? request,

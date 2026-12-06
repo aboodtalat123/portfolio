@@ -78,8 +78,6 @@ builder.Services.AddRateLimiter(options =>
     }
 });
 
-builder.Services.AddScoped<PublicProjectCatalog>();
-
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -135,12 +133,10 @@ app.MapGet("/robots.txt", () =>
     return Results.Text(robots, "text/plain");
 });
 
-app.MapGet("/sitemap.xml", async (
-    PublicProjectCatalog projects,
-    CancellationToken cancellationToken) =>
+app.MapGet("/sitemap.xml", () =>
 {
     const string origin = Editorial.PublicOrigin;
-    var publishedProjects = await projects.ListAsync("en", cancellationToken);
+    var publishedProjects = PublicProjectCatalog.Projects("en");
     var urls = new List<string>
     {
         $"""
@@ -180,23 +176,16 @@ app.MapGet("/sitemap.xml", async (
     return Results.Text(sitemap, "application/xml");
 });
 
-app.MapGet("/api/projects", async (
-    string? lang,
-    PublicProjectCatalog projects,
-    CancellationToken cancellationToken) =>
+app.MapGet("/api/projects", (string? lang) =>
 {
     var culture = string.Equals(lang, "ar", StringComparison.OrdinalIgnoreCase) ? "ar" : "en";
-    return Results.Ok(await projects.ListAsync(culture, cancellationToken));
+    return Results.Ok(PublicProjectCatalog.Cards(culture));
 });
 
-app.MapGet("/api/projects/{slug}", async (
-    string slug,
-    string? lang,
-    PublicProjectCatalog projects,
-    CancellationToken cancellationToken) =>
+app.MapGet("/api/projects/{slug}", (string slug, string? lang) =>
 {
     var culture = string.Equals(lang, "ar", StringComparison.OrdinalIgnoreCase) ? "ar" : "en";
-    var project = await projects.FindAsync(slug, culture, cancellationToken);
+    var project = PublicProjectCatalog.Find(slug, culture);
     return project is null ? Results.NotFound() : Results.Ok(project);
 });
 

@@ -1,5 +1,4 @@
 @page "/work/{Slug}"
-@inject PublicProjectCatalog ProjectCatalog
 
 <PageTitle>@(study is not null ? $"{study.Title} | TalatAI" : project is null ? T("Project not found", "المشروع غير موجود") : $"{project.Title} | {T("ABD ALRAHMAN TALAT ABUSALEM", "عبد الرحمن أبو سالم")}")</PageTitle>
 <HeadContent>
@@ -146,9 +145,9 @@
     private string InlineArrow => IsArabic ? "←" : "→";
     private string HomeWorkUrl => IsArabic ? "/?lang=ar#work" : "/#work";
 
-    protected override async Task OnParametersSetAsync()
+    protected override void OnParametersSet()
     {
-        project = await ProjectCatalog.FindAsync(Slug, Culture);
+        project = PublicProjectCatalog.Find(Slug, Culture);
     }
 
     private sealed record Fact(string Label, string Value);

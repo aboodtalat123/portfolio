@@ -109,6 +109,18 @@ public sealed partial class PortfolioKnowledgeService : IPortfolioKnowledgeServi
             documents.Add(new(work.Slug + "-stack", work.Title, path + "#stack", work.Stack, []));
         }
 
+        foreach (var project in PublicProjectCatalog.Projects(culture)
+                     .Where(project => !Editorial.Work.Any(work => work.Slug == project.Slug)))
+        {
+            var path = "/work/" + project.Slug + query;
+            documents.Add(new(project.Slug + "-overview", project.Title, path,
+                $"{project.Summary} {project.Role}", []));
+            documents.Add(new(project.Slug + "-engineering", project.Title, path + "#story-title",
+                project.Solution, []));
+            documents.Add(new(project.Slug + "-stack", project.Title, path + "#stack-title",
+                string.Join(" · ", project.Technologies), []));
+        }
+
         return documents.ToArray();
     }
 

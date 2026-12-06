@@ -44,7 +44,12 @@ public static partial class AssistantNavigationPolicy
             "fairaid" or "فير إيد" or "فير ايد" => Editorial.Work[5],
             _ => null
         };
-        return project is null ? null : new("openProject", project.Path + query, project.Title);
+        if (project is not null) return new("openProject", project.Path + query, project.Title);
+
+        var catalogProject = PublicProjectCatalog.Projects(request.Language).FirstOrDefault(item =>
+            value == item.Slug || value == item.Title.ToLowerInvariant());
+        return catalogProject is null ? null :
+            new("openProject", "/work/" + catalogProject.Slug + query, catalogProject.Title);
     }
 
     [GeneratedRegex(@"^(?:(?:لو سمحت|ممكن)\s+)?(?:open|show(?: me)?|go to|take me to|(?:افتح|تفتح)(?:\s?لي)?|أرني|وريني|فرجيني|وديني (?:على|إلى|الى|ع)|خذني (?:إلى|الى|على)|انزل (?:على|لقسم|عند)|اذهب إلى)\s+(?<target>.+)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
