@@ -1,4 +1,5 @@
 using Portfolio.Web;
+using Portfolio.Web.Assistant;
 
 namespace Portfolio.Tests;
 
@@ -35,6 +36,27 @@ public sealed class PublicProjectCatalogTests
 
         Assert.Null(PublicProjectCatalog.Find("unapproved-project", culture));
         Assert.Empty(PublicProjectCatalog.PublishedEvidence("fairaid-gaza"));
+    }
+
+    [Theory]
+    [InlineData("en", "Explain")]
+    [InlineData("ar", "اشرح")]
+    public async Task AssistantRetainsEveryEditorialSourceIdentifier(string culture, string question)
+    {
+        var knowledge = new PortfolioKnowledgeService();
+        foreach (var study in Editorial.Work)
+        {
+            var context = await knowledge.GetContextAsync(question, culture, study.Path, "");
+            var expected = new[] { "challenge", "engineering", "overview", "stack", "status" }
+                .Select(section => $"{study.Slug}-{section}");
+            Assert.Equal(expected, context.Documents.Select(document => document.SourceId).Order(StringComparer.Ordinal));
+        }
+
+        foreach (var slug in new[] { "reusable-site-ai", "video-goals-extractor" })
+        {
+            var context = await knowledge.GetContextAsync(question, culture, "/work/" + slug, "");
+            Assert.Contains(context.Documents, document => document.SourceId == slug + "-overview");
+        }
     }
 
     [Fact]
