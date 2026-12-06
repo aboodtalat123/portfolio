@@ -1,13 +1,13 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import { projectDestination } from "../../../../lib/destination";
-import type { Locale } from "../../../../lib/knowledge";
+import { assistantDestination } from "../lib/destination";
+import type { Locale } from "../lib/knowledge";
 
 type Source = {id:string,title:string,url:string};
 type Reply = {answer:string,sources:Source[],navigation?:{kind:string,target:string,label:string}};
 type Turn = {role:"user"|"assistant",content:string,sourceIds?:string[]};
 
-export default function Assistant({locale,slug,version}: {locale:Locale,slug:string,version:string}) {
+export default function Assistant({locale,path,version,headingId}: {locale:Locale,path:string,version:string,headingId?:string}) {
   const [question,setQuestion] = useState("");
   const [turns,setTurns] = useState<Turn[]>([]);
   const [reply,setReply] = useState<Reply>();
@@ -22,7 +22,7 @@ export default function Assistant({locale,slug,version}: {locale:Locale,slug:str
     setReply(undefined);
     try {
       const response = await fetch("/api/v1/assistant", {method:"POST",headers:{"Content-Type":"application/json","X-Knowledge-Version":version},
-        body:JSON.stringify({question,language:locale,path:`/work/${slug}`,history:turns.slice(-6)}),
+        body:JSON.stringify({question,language:locale,path,history:turns.slice(-6)}),
         signal:AbortSignal.timeout(10000)});
       if (response.status === 409) { setError("stale"); return; }
       if (!response.ok) throw new Error();
@@ -35,9 +35,9 @@ export default function Assistant({locale,slug,version}: {locale:Locale,slug:str
     finally { setBusy(false); }
   }
 
-  const target = reply?.navigation?.kind === "openProject" && projectDestination(reply.navigation.target, locale);
-  return <section aria-labelledby="assistant-title">
-    <h2 id="assistant-title">{ar ? "اسأل المساعد" : "Ask the assistant"}</h2>
+  const target = reply?.navigation && assistantDestination(reply.navigation.target, locale);
+  return <section aria-labelledby={headingId ?? "assistant-title"}>
+    {!headingId && <h2 id="assistant-title">{ar ? "اسأل المساعد" : "Ask the assistant"}</h2>}
     <form onSubmit={ask}>
       <label htmlFor="question">{ar ? "سؤالك" : "Question"}</label>
       <input id="question" maxLength={500} value={question} onChange={event=>setQuestion(event.target.value)} required />
@@ -49,7 +49,7 @@ export default function Assistant({locale,slug,version}: {locale:Locale,slug:str
       {reply && <p>{reply.answer}</p>}
     </div>
     {reply?.sources.map(source => {
-      const url = projectDestination(source.url, locale);
+      const url = assistantDestination(source.url, locale);
       return url && <p key={source.id}><a href={url}>{source.title}</a></p>;
     })}
     {target && <a data-navigation href={target}>{reply?.navigation?.label}</a>}

@@ -9,3 +9,15 @@ export function projectDestination(raw: string, locale: Locale): string | null {
       !["", "?lang=ar"].includes(url.search) || (!projectAnchors.has(url.hash) && !evidenceFor(slug).some(item => "#" + item.anchor === url.hash))) return null;
   return `/${locale}/work/${slug}${url.hash}`;
 }
+
+
+export function assistantDestination(raw: string, locale: Locale): string | null {
+  if (typeof raw !== "string" || !raw.startsWith("/") || raw.startsWith("//")) return null;
+  const url = new URL(raw, "https://portfolio.invalid");
+  if (url.origin !== "https://portfolio.invalid" || !["", "?lang=ar"].includes(url.search)) return null;
+  if (url.pathname === "/cv" && ["", "#experience", "#skills", "#education"].includes(url.hash))
+    return `/${locale}/cv${url.hash}`;
+  if (url.pathname === "/" && ["", "#work", "#about", "#lab", "#contact"].includes(url.hash))
+    return `/${locale}${url.hash}`;
+  return projectDestination(raw, locale);
+}

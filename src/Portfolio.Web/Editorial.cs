@@ -11,6 +11,15 @@ public static class Editorial
 
     public static readonly LocalText Identity = new("Abd Alrahman Talat Abu Salem", "عبد الرحمن طلعت أبو سالم");
     public static readonly LocalText Profession = new("Applied AI Engineer · Full-Stack Software Developer", "مهندس ذكاء اصطناعي تطبيقي · مطور برمجيات متكاملة");
+    public static readonly LocalText Founder = new("Founder of TalatAI", "مؤسس TalatAI");
+
+    public static IReadOnlyDictionary<string, PublishedProfile> PublicProfiles() =>
+        new Dictionary<string, PublishedProfile>
+        {
+            ["en"] = new(Identity.English, Profession.English, Bio.English),
+            ["ar"] = new(Identity.Arabic, Profession.Arabic, Bio.Arabic)
+        };
+
     public static readonly LocalText Bio = new(
         "I build software that understands the systems people work in. My work connects grounded AI, reliable data workflows and full-stack product engineering.",
         "أبني برمجيات تفهم الأنظمة التي يعمل فيها الناس، وأجمع بين الذكاء الاصطناعي المدعوم بالأدلة وتدفقات البيانات الموثوقة وهندسة المنتجات المتكاملة.");
