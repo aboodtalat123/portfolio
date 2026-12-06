@@ -200,7 +200,11 @@ app.MapGet("/api/v1/knowledge", async (HttpContext context, CancellationToken ca
         en = release.Payload.En,
         ar = release.Payload.Ar,
         release.Payload.Profile,
-        release.Payload.Skills
+        release.Payload.Skills,
+        release.Payload.Aliases,
+        release.Payload.Features,
+        release.Payload.Architecture,
+        evidence = release.Payload.DisplayEvidence().ToArray()
     });
 });
 
@@ -227,8 +231,10 @@ app.MapGet("/api/projects/{slug}", async (HttpContext context, string slug, stri
     context.Response.Headers.CacheControl = "no-store";
     var release = await ActiveKnowledge.ReadAsync(repository, cancellationToken);
     if (release is null) return ActiveKnowledge.Unavailable();
+    var route = slug.Trim().ToLowerInvariant();
+    var canonical = release.Payload.Aliases?.GetValueOrDefault("/work/" + route) ?? route;
     var project = release.Payload.Projects(culture).FirstOrDefault(item =>
-        string.Equals(item.Slug, slug.Trim(), StringComparison.OrdinalIgnoreCase));
+        string.Equals(item.Slug, canonical, StringComparison.OrdinalIgnoreCase));
     return project is null ? Results.NotFound() : Results.Ok(project);
 });
 

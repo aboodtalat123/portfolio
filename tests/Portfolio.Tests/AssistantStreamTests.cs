@@ -15,6 +15,23 @@ namespace Portfolio.Tests;
 public sealed class AssistantStreamTests
 {
     [Fact]
+    public async Task VersionedRequestCannotFallBackToUnpinnedKnowledge()
+    {
+        using var provider = new FixtureProvider("unused", "siteaware-ai-engineering");
+        await using var app = await StartAppAsync(provider);
+        using var client = LocalClient(app);
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/assistant/chat")
+        {
+            Content = JsonContent.Create(new { question = "How does SiteAware work?" })
+        };
+        request.Headers.Add("X-Knowledge-Version", "previous-release:previous-digest");
+        using var response = await client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("knowledge_unavailable", body.GetProperty("error").GetString());
+    }
+
+    [Fact]
     public async Task GroundedFrames_ReassembleUnicodeAnswerAndPreserveJsonContract()
     {
         var answer = new string('a', 127) + "🎙️ مرحباً " + new string('b', 180);

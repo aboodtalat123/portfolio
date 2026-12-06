@@ -1,5 +1,19 @@
 import snapshot from "../knowledge.json";
-const versioned = snapshot as typeof snapshot & {releaseId?:string; digest?:string};
+type Evidence = {projectId:string; projectSlug:string; sourceId:string; anchor:string;
+  claimEn:string; claimAr:string; limitEn:string; limitAr:string; sourceUrl:string; sourceVersion:string; verifiedOn:string};
+type Note = {projectSlug:string; id:string; en:string; ar:string};
+const versioned = snapshot as typeof snapshot & {
+  releaseId?:string; digest?:string; evidence?:Evidence[]; features?:Note[]; architecture?:Note[];
+  aliases?:Record<string,string>;
+  profile?:Record<string,{identity:string;profession:string;bio:string}>;
+  skills?:{en:string;ar:string}[];
+};
+export const evidenceFor = (slug:string) => (versioned.evidence ?? []).filter(item => item.projectSlug === slug);
+export const featuresFor = (slug:string) => (versioned.features ?? []).filter(item => item.projectSlug === slug);
+export const architectureFor = (slug:string) => (versioned.architecture ?? []).filter(item => item.projectSlug === slug);
+export const profileFor = (locale:Locale) => versioned.profile?.[locale];
+export const skills = versioned.skills ?? [];
+export const projectAliases = versioned.aliases ?? {};
 export const knowledgeVersion = versioned.releaseId && versioned.digest ? `${versioned.releaseId}:${versioned.digest}` : "";
 export type Locale = "en" | "ar";
 export const locales = ["en", "ar"] as const;

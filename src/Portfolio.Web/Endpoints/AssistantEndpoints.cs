@@ -96,6 +96,9 @@ public static class AssistantEndpoints
 
         var repository = httpContext.RequestServices.GetService<IPublishedKnowledgeRepository>();
         var versioned = httpContext.Request.Path == "/api/v1/assistant/chat";
+        var requestedVersion = httpContext.Request.Headers["X-Knowledge-Version"].ToString();
+        if (versioned && repository is null && requestedVersion.Length != 0)
+            return ActiveKnowledge.Unavailable();
         var serviceSecret = httpContext.RequestServices.GetService<IConfiguration>()?["Knowledge:AssistantServiceSecret"];
         if (versioned && (repository is not null || !string.IsNullOrEmpty(serviceSecret)) &&
             !MatchesServiceSecret(serviceSecret, httpContext.Request.Headers["X-Assistant-Service"].ToString()))
@@ -106,7 +109,7 @@ public static class AssistantEndpoints
         if (release is not null)
         {
             var version = $"{release.ReleaseId}:{release.Digest}";
-            if (versioned && httpContext.Request.Headers["X-Knowledge-Version"].ToString() != version)
+            if (versioned && requestedVersion != version)
                 return Results.Json(new { error = "knowledge_version_mismatch" }, statusCode: 409);
             httpContext.Items[ActiveKnowledge.RequestKey] = release;
         }

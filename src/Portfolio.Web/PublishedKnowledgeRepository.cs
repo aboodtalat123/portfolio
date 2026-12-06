@@ -6,12 +6,24 @@ namespace Portfolio.Web;
 
 public sealed record PublishedProfile(string Identity, string Profession, string Bio);
 public sealed record PublishedSkill(string En, string Ar);
-public sealed record PublishedEvidence(string ProjectSlug, string SourceId, string ClaimEn, string ClaimAr,
-    string LimitEn, string LimitAr);
+public sealed record PublishedEvidence(Guid ProjectId, string ProjectSlug, string SourceId, string Anchor,
+    string ClaimEn, string ClaimAr, string LimitEn, string LimitAr, string SourceUrl, string SourceVersion, DateOnly VerifiedOn);
+public sealed record PublishedProjectNote(string ProjectSlug, string Id, string En, string Ar);
 public sealed record KnowledgePayload(int SchemaVersion, ProjectDetail[] En, ProjectDetail[] Ar,
     Dictionary<string, PublishedProfile>? Profile = null, PublishedSkill[]? Skills = null,
-    PublishedEvidence[]? Evidence = null, Dictionary<string, string>? Aliases = null)
+    PublishedEvidence[]? Evidence = null, Dictionary<string, string>? Aliases = null,
+    PublishedProjectNote[]? Features = null, PublishedProjectNote[]? Architecture = null)
 {
+    // Older local snapshots can predate the display contract. They must not emit evidence links.
+    public IEnumerable<PublishedEvidence> DisplayEvidence() => (Evidence ?? []).Where(item =>
+        item.ProjectId != Guid.Empty && item.SourceId is not null &&
+        item.Anchor == "evidence-" + item.SourceId &&
+        item.SourceId.All(value => char.IsAsciiLetterOrDigit(value) || value == '-') &&
+        En.Any(project => project.Id == item.ProjectId && project.Slug == item.ProjectSlug) &&
+        Uri.TryCreate(item.SourceUrl, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps &&
+        uri.UserInfo.Length == 0 && uri.Query.Length == 0 &&
+        !string.IsNullOrWhiteSpace(item.SourceVersion) && item.VerifiedOn != default);
+
     public IReadOnlyList<ProjectDetail> Projects(string language) => language == "ar" ? Ar : En;
 }
 public sealed record KnowledgeRelease(Guid ReleaseId, string Digest, KnowledgePayload Payload);

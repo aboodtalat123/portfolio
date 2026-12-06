@@ -16,3 +16,21 @@ test("schema rejects divergent, duplicate or unexpected project data", () => {
   assert.throws(() => validateSnapshot(unexpected));
   assert.throws(() => validateSnapshot({...snapshot,digest:"broken"}));
 });
+
+test("evidence requires stable identity, public provenance and exact anchor", () => {
+  const project = snapshot.en[0];
+  const evidence = {projectId: project.id, projectSlug: project.slug, sourceId: "fixture-source",
+    anchor: "evidence-fixture-source", claimEn: "Example", claimAr: "مثال",
+    limitEn: "Synthetic", limitAr: "اصطناعي", sourceUrl: "https://example.org/document",
+    sourceVersion: "v1", verifiedOn: "2026-12-06"};
+  const profile = {identity: "Fixture", profession: "Fixture", bio: "Fixture"};
+  const published = {...snapshot, releaseId: project.id, digest: "a".repeat(64),
+    profile: {en: profile, ar: profile}, skills: [{en: "Example", ar: "مثال"}],
+    aliases: Object.fromEntries(snapshot.en.map(item => ["/work/" + item.slug, item.slug])),
+    features: [], architecture: [], evidence: [evidence]};
+  assert.equal(validateSnapshot(published), published);
+  for (const change of [{anchor: "missing"}, {sourceUrl: "http://127.0.0.1/reference"},
+                        {internalReference: "synthetic-private"}, {projectId: snapshot.en[1].id}]) {
+    assert.throws(() => validateSnapshot({...published, evidence: [{...evidence, ...change}]}));
+  }
+});

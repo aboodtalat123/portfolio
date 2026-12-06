@@ -121,9 +121,19 @@ public sealed partial class PortfolioKnowledgeService(IHttpContextAccessor? http
                     documents.Add(new(project.Slug + "-challenge", project.Title, path + "#challenge", project.Challenge, []));
                     documents.Add(new(project.Slug + "-status", project.Title, path + "#status", project.Outcome, []));
                 }
-                foreach (var evidence in (release.Payload.Evidence ?? []).Where(item => item.ProjectSlug == project.Slug))
-                    documents.Add(new(evidence.SourceId, project.Title, path,
-                        ar ? $"{evidence.ClaimAr} {evidence.LimitAr}" : $"{evidence.ClaimEn} {evidence.LimitEn}", []));
+                if (httpContextAccessor?.HttpContext?.Request.Path == "/api/v1/assistant/chat")
+                {
+                    foreach (var evidence in release.Payload.DisplayEvidence().Where(item => item.ProjectSlug == project.Slug))
+                        documents.Add(new(evidence.SourceId, project.Title, path + "#" + evidence.Anchor,
+                            ar ? $"{evidence.ClaimAr} {evidence.LimitAr}" : $"{evidence.ClaimEn} {evidence.LimitEn}", []));
+                }
+                foreach (var note in (release.Payload.Features ?? []).Concat(release.Payload.Architecture ?? [])
+                    .Where(item => item.ProjectSlug == project.Slug))
+                {
+                    var index = documents.FindLastIndex(item => item.SourceId == project.Slug + "-engineering");
+                    var engineering = documents[index];
+                    documents[index] = engineering with { Content = engineering.Content + " " + (ar ? note.Ar : note.En) };
+                }
             }
             return documents.ToArray();
         }
