@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { isLocale, knowledgeVersion, locales, profileFor, projects, skillsFor, type Locale } from "../../lib/knowledge";
+import { destinationManifest, isLocale, knowledgeVersion, locales, profileFor, projects, skillsFor, type Locale } from "../../lib/knowledge";
 import { contact, featuredSlugs, labSlugs, professionalCopy } from "../../lib/professional";
 import { ActionLink, ArrowIcon } from "../../components/portfolio-shell";
 import Assistant from "../../components/assistant";
@@ -103,7 +103,7 @@ export default async function Portfolio({params}: {params: Promise<{locale:strin
 
     <section className="editorial-section representative" id="representative" aria-labelledby="representative-title">
       <div><h2 id="representative-title">{t.representative}</h2><p>{t.assistantIntro}</p></div>
-      <Assistant locale={locale} path="/" version={knowledgeVersion} headingId="representative-title" />
+      <Assistant locale={locale} path="/" version={knowledgeVersion} destinations={destinationManifest} headingId="representative-title" />
     </section>
 
     <section className="editorial-section split-section" id="contact" aria-labelledby="contact-title">

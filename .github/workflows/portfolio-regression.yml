@@ -56,6 +56,10 @@ jobs:
           npm ci
           npm test
           npm run build
+          if grep -rlE 'site-ai-showcase\.png|PRIVATE_CANARY|PENDING_CANARY' .next/static .next/server/app --include='*.js' --include='*.html' --include='*.rsc'; then
+            echo 'Restricted media or fixture markers found in generated frontend files'
+            exit 1
+          fi
       - name: Install Chromium
         run: |
           python -m pip install playwright==1.60.0

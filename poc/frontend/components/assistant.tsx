@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { assistantDestination } from "../lib/destination";
+import { assistantDestination, type DestinationManifest } from "../lib/destination";
 import type { Locale } from "../lib/knowledge";
 
 type Source = { id: string; title: string; url: string };
@@ -25,8 +25,8 @@ const copy = {
   },
 };
 
-export default function Assistant({ locale, path, version, headingId }: {
-  locale: Locale; path: string; version: string; headingId?: string;
+export default function Assistant({ locale, path, version, destinations, headingId }: {
+  locale: Locale; path: string; version: string; destinations: DestinationManifest; headingId?: string;
 }) {
   const t = copy[locale];
   const [question, setQuestion] = useState("");
@@ -74,9 +74,9 @@ export default function Assistant({ locale, path, version, headingId }: {
     }
   }
 
-  const target = reply?.navigation && assistantDestination(reply.navigation.target, locale);
+  const target = reply?.navigation && assistantDestination(reply.navigation.target, locale, destinations);
   const citations = (reply?.sources ?? []).flatMap(source => {
-    const href = assistantDestination(source.url, locale);
+    const href = assistantDestination(source.url, locale, destinations);
     return href ? [{ ...source, href }] : [];
   });
 

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import {
-  architectureFor, evidenceFor, featuresFor, isLocale, knowledgeVersion, locales,
+  architectureFor, destinationManifest, evidenceFor, featuresFor, isLocale, knowledgeVersion, locales,
   projectAliases, projects, slugs,
 } from "../../../../lib/knowledge";
 import Assistant from "../../../../components/assistant";
@@ -66,7 +66,7 @@ export default async function Study({ params }: { params: Promise<{ locale: stri
           <h2>{ar ? "الأدلة المنشورة" : "Published evidence"}</h2>
           {evidence.map(item => <EvidenceCard key={item.sourceId} locale={locale} item={item} />)}
         </section>}
-        <Assistant locale={locale} path={`/work/${slug}`} version={knowledgeVersion} />
+        <Assistant locale={locale} path={`/work/${slug}`} version={knowledgeVersion} destinations={destinationManifest} />
       </div>
     </div>
   </main>;

@@ -1,4 +1,5 @@
 import snapshot from "../knowledge.json";
+import type { DestinationManifest } from "./destination";
 type Evidence = {projectId:string; projectSlug:string; sourceId:string; anchor:string;
   claimEn:string; claimAr:string; limitEn:string; limitAr:string; sourceUrl:string; sourceVersion:string; verifiedOn:string};
 type Note = {projectSlug:string; id:string; en:string; ar:string};
@@ -28,3 +29,12 @@ export const locales = ["en", "ar"] as const;
 export const isLocale = (value: string): value is Locale => value === "en" || value === "ar";
 export const projects = (locale: Locale) => snapshot[locale];
 export const slugs = snapshot.en.map(project => project.slug);
+
+export const destinationManifest: DestinationManifest = {
+  slugs,
+  aliases: projectAliases,
+  evidenceAnchors: Object.fromEntries(slugs.flatMap(slug => {
+    const anchors = evidenceFor(slug).map(item => "#" + item.anchor);
+    return anchors.length ? [[slug, anchors]] : [];
+  })),
+};
