@@ -71,7 +71,10 @@
   margin: 0;
 }
 .diagram-nodes { list-style: none; }
-.diagram-sequence { padding-inline-start: 1.6rem; }
+.diagram-sequence {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
+  list-style-position: inside;
+}
 .diagram-nodes > li, .diagram-sequence > li {
   min-inline-size: 0;
   padding: .65rem .82rem;

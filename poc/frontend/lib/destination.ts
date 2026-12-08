@@ -11,12 +11,10 @@ const projectAnchors = new Set([
   "#story-title", "#stack-title", "#assistant",
 ]);
 
-function projectDestination(raw: string, locale: Locale, manifest: DestinationManifest): string | null {
-  if (!raw.startsWith("/work/")) return null;
-  const url = new URL(raw, "https://portfolio.invalid");
+function projectDestination(url: URL, locale: Locale, manifest: DestinationManifest): string | null {
+  if (!url.pathname.startsWith("/work/")) return null;
   const slug = manifest.aliases[url.pathname] ?? url.pathname.slice("/work/".length);
-  if (url.origin !== "https://portfolio.invalid" || !manifest.slugs.includes(slug) ||
-      !["", "?lang=ar"].includes(url.search) ||
+  if (!manifest.slugs.includes(slug) ||
       (!projectAnchors.has(url.hash) && !manifest.evidenceAnchors[slug]?.includes(url.hash) &&
         !manifest.sections?.[slug]?.includes(url.hash))) return null;
   return `/${locale}/work/${slug}${url.hash}`;
@@ -25,11 +23,13 @@ function projectDestination(raw: string, locale: Locale, manifest: DestinationMa
 
 export function assistantDestination(raw: string, locale: Locale, manifest: DestinationManifest): string | null {
   if (typeof raw !== "string" || !raw.startsWith("/") || raw.startsWith("//")) return null;
-  const url = new URL(raw, "https://portfolio.invalid");
+  let url: URL;
+  try { url = new URL(raw, "https://portfolio.invalid"); }
+  catch { return null; }
   if (url.origin !== "https://portfolio.invalid" || !["", "?lang=ar"].includes(url.search)) return null;
   if (url.pathname === "/cv" && ["", "#experience", "#skills", "#education"].includes(url.hash))
     return `/${locale}/cv${url.hash}`;
   if (url.pathname === "/" && ["", "#work", "#about", "#lab", "#contact"].includes(url.hash))
     return `/${locale}${url.hash}`;
-  return projectDestination(raw, locale, manifest);
+  return projectDestination(url, locale, manifest);
 }

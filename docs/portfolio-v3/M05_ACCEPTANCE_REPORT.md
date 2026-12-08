@@ -1,6 +1,6 @@
 # M05 acceptance report
 
-M05 is isolated on `codex/portfolio-v3-m05` at the accepted M04 commit `a5428562b25d217c5041bf48c73bbe25f6158cf9`. The branch is submitted for technical review. Production remains under the existing release.
+M05 is isolated on `codex/portfolio-v3-m05` at the accepted M04 commit `a5428562b25d217c5041bf48c73bbe25f6158cf9`. Production remains under the existing release. [Technical review, PR #12](https://github.com/aboodtalat123/portfolio/pull/12)
 
 | Requirement | Review evidence |
 | --- | --- |
