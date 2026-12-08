@@ -13,12 +13,20 @@ public static class Editorial
     public static readonly LocalText Profession = new("Applied AI Engineer · Full-Stack Software Developer", "مهندس ذكاء اصطناعي تطبيقي · مطور برمجيات متكاملة");
     public static readonly LocalText Founder = new("Founder of TalatAI", "مؤسس TalatAI");
 
-    public static IReadOnlyDictionary<string, PublishedProfile> PublicProfiles() =>
-        new Dictionary<string, PublishedProfile>
+    public static IReadOnlyDictionary<string, object> PublicProfiles() =>
+        new[] { "en", "ar" }.ToDictionary(language => language, language => (object)new
         {
-            ["en"] = new(Identity.English, Profession.English, Bio.English),
-            ["ar"] = new(Identity.Arabic, Profession.Arabic, Bio.Arabic)
-        };
+            Identity = Identity.In(language),
+            Profession = Profession.In(language),
+            Bio = Bio.In(language),
+            Founder = Founder.In(language),
+            Experience = Experience.In(language),
+            Education = Education.In(language)
+        });
+
+    public static IReadOnlyList<PublishedSkill> PublicSkills() =>
+        [new(AppliedSkills.English, AppliedSkills.Arabic), new(ApplicationSkills, ApplicationSkills),
+         new(DataSkills, DataSkills)];
 
     public static readonly LocalText Bio = new(
         "I build software that understands the systems people work in. My work connects grounded AI, reliable data workflows and full-stack product engineering.",

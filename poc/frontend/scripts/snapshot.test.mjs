@@ -17,6 +17,16 @@ test("schema rejects divergent, duplicate or unexpected project data", () => {
   assert.throws(() => validateSnapshot({...snapshot,digest:"broken"}));
 });
 
+test("profile and skills require bilingual public fields", () => {
+  const incomplete = structuredClone(snapshot);
+  delete incomplete.profile.ar.education;
+  assert.throws(() => validateSnapshot(incomplete), /localized profile/);
+  const restricted = structuredClone(snapshot);
+  restricted.profile.en.internalNotes = "synthetic private field";
+  assert.throws(() => validateSnapshot(restricted), /localized profile/);
+  assert.throws(() => validateSnapshot({...snapshot, skills: [{en: "Example"}]}), /Invalid skills/);
+});
+
 test("evidence requires stable identity, public provenance and exact anchor", () => {
   const project = snapshot.en[0];
   const evidence = {projectId: project.id, projectSlug: project.slug, sourceId: "fixture-source",

@@ -30,6 +30,12 @@ with sync_playwright() as playwright:
             assert item["verifiedOn"] and item["claimEn"] and item["claimAr"] and item["limitEn"] and item["limitAr"]
             assert payload["features"][0]["id"] == "fixture-feature"
             assert payload["architecture"][0]["id"] == "fixture-architecture"
+            rejected = page.request.post(
+                f"{BACKEND}/api/v1/assistant/chat",
+                data={"question": "APPROVED_CANARY", "language": "en", "path": "/work/siteaware-ai"},
+                headers={"Origin": BACKEND, "X-Knowledge-Version": f"{payload['releaseId']}:{payload['digest']}"},
+            )
+            assert rejected.status == 403 and rejected.json()["error"] == "service_auth_required"
     if MODE == "database-offline":
         assert response.status == 503
         assert page.request.get(f"{BACKEND}/api/health").ok
@@ -39,6 +45,16 @@ with sync_playwright() as playwright:
         expect(page.locator("html")).to_have_attribute("lang", locale)
         expect(page.locator("html")).to_have_attribute("dir", "rtl" if locale == "ar" else "ltr")
         assert page.locator("article").count() == 8
+        if MODE == "active":
+            profile = payload["profile"][locale]
+            expect(page.locator("h1")).to_have_text(profile["identity"])
+            expect(page.locator(".profile-intro")).to_have_text(profile["bio"])
+            for skill in payload["skills"]:
+                expect(page.locator(".knowledge-skills")).to_contain_text(skill[locale])
+            assert page.goto(f"{FRONTEND}/{locale}/cv").ok
+            expect(page.locator("h1")).to_have_text(profile["identity"])
+            for skill in payload["skills"]:
+                expect(page.locator(".cv-skills")).to_contain_text(skill[locale])
         assert page.goto(f"{FRONTEND}/{locale}/work/siteaware-ai").ok
         assert all(canary not in page.content() for canary in FORBIDDEN)
         displayed = page.locator("#" + ANCHOR)

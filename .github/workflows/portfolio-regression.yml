@@ -56,10 +56,15 @@ jobs:
           npm ci
           npm test
           npm run build
+          if grep -rlE 'site-ai-showcase\.png|PRIVATE_CANARY|PENDING_CANARY' .next/static .next/server/app --include='*.js' --include='*.html' --include='*.rsc'; then
+            echo 'Restricted media or fixture markers found in generated frontend files'
+            exit 1
+          fi
       - name: Install Chromium
         run: |
           python -m pip install playwright==1.60.0
           python -m playwright install --with-deps chromium
+          npm install --prefix tmp/m04-tools --no-audit --no-fund --no-package-lock --ignore-scripts axe-core@4.14.1
       - name: Check the editorial experience with reference-mode backend
         env:
           ASPNETCORE_ENVIRONMENT: Production
@@ -75,3 +80,47 @@ jobs:
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:5306/api/health
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS -o /dev/null http://127.0.0.1:3306/en
           python tests/browser/m03_editorial.py
+          python tests/browser/m04_design.py --url "$PORTFOLIO_FRONTEND_ORIGIN"
+      - name: Run design and evidence checks on a real publication
+        env:
+          M01B_TEST_ADMIN: postgres
+          M01B_TEST_DB: m04_browser
+          M01B1_FRONTEND: http://127.0.0.1:3307
+          M01B1_BACKEND: http://127.0.0.1:5307
+          INTELLIGENCE_ORIGIN: http://127.0.0.1:5307
+          PORTFOLIO_FRONTEND_ORIGIN: http://127.0.0.1:3307
+          ASPNETCORE_ENVIRONMENT: Production
+          ConnectionStrings__PublishedKnowledge: Host=127.0.0.1;Port=55491;Database=m04_browser;Username=m01b_test_reader;Pooling=false
+        run: |
+          export ASSISTANT_SERVICE_SECRET="$(openssl rand -hex 32)"
+          echo "::add-mask::$ASSISTANT_SERVICE_SECRET"
+          export Knowledge__AssistantServiceSecret="$ASSISTANT_SERVICE_SECRET"
+          createdb -h 127.0.0.1 -p 55491 -U postgres "$M01B_TEST_DB"
+          python database/scripts/test_publication.py --keep-fixture
+          (cd tmp/m03-ci-web; exec dotnet Portfolio.Web.dll --urls "$M01B1_BACKEND") > /tmp/m04-db-backend.log 2>&1 &
+          backend_pid=$!
+          trap 'kill "$backend_pid" ${frontend_pid:+"$frontend_pid"} 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS -o /dev/null "$M01B1_BACKEND/api/v1/knowledge"
+          (cd poc/frontend && npm run snapshot && npm run build)
+          if grep -rlF --include='*.js' --include='*.html' --include='*.rsc' -- "$ASSISTANT_SERVICE_SECRET" poc/frontend/.next/static poc/frontend/.next/server/app; then
+            echo 'Fixture service secret found in generated frontend files'
+            exit 1
+          fi
+          (cd poc/frontend; exec ./node_modules/.bin/next start --hostname 127.0.0.1 --port 3307) > /tmp/m04-db-frontend.log 2>&1 &
+          frontend_pid=$!
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS -o /dev/null "$M01B1_FRONTEND/en"
+          python tests/browser/m01b1_evidence.py active
+          python tests/browser/m04_design.py --url "$M01B1_FRONTEND" --evidence --out tmp/m04-db-design
+          kill "$backend_pid"
+          wait "$backend_pid" || true
+          python tests/browser/m01b1_evidence.py backend-offline
+      - name: Upload reviewed pages and accessibility findings
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m04-browser-evidence
+          path: |
+            tmp/m04-design/
+            tmp/m04-db-design/
+          if-no-files-found: warn
+          retention-days: 14
