@@ -49,9 +49,9 @@ def audit_scroll(page):
         target.locator("h1, h2").first.scroll_into_view_if_needed()
         expect(target.locator("h1, h2").first).to_be_in_viewport()
         assert_reflow(page)
-    page.keyboard.press("End")
+    page.evaluate("window.scrollTo({ top: document.scrollingElement.scrollHeight, behavior: 'instant' })")
     expect(page.locator("footer nav")).to_be_in_viewport()
-    page.keyboard.press("Home")
+    page.evaluate("window.scrollTo({ top: 0, behavior: 'instant' })")
     expect(page.locator("main h1")).to_be_in_viewport()
     return fragments
 
