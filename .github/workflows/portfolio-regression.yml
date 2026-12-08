@@ -92,6 +92,9 @@ jobs:
           ASPNETCORE_ENVIRONMENT: Production
           ConnectionStrings__PublishedKnowledge: Host=127.0.0.1;Port=55491;Database=m04_browser;Username=m01b_test_reader;Pooling=false
         run: |
+          export ASSISTANT_SERVICE_SECRET="$(openssl rand -hex 32)"
+          echo "::add-mask::$ASSISTANT_SERVICE_SECRET"
+          export Knowledge__AssistantServiceSecret="$ASSISTANT_SERVICE_SECRET"
           createdb -h 127.0.0.1 -p 55491 -U postgres "$M01B_TEST_DB"
           python database/scripts/test_publication.py --keep-fixture
           (cd tmp/m03-ci-web; exec dotnet Portfolio.Web.dll --urls "$M01B1_BACKEND") > /tmp/m04-db-backend.log 2>&1 &
@@ -99,6 +102,10 @@ jobs:
           trap 'kill "$backend_pid" ${frontend_pid:+"$frontend_pid"} 2>/dev/null || true' EXIT
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS -o /dev/null "$M01B1_BACKEND/api/v1/knowledge"
           (cd poc/frontend && npm run snapshot && npm run build)
+          if grep -rlF --include='*.js' --include='*.html' --include='*.rsc' -- "$ASSISTANT_SERVICE_SECRET" poc/frontend/.next/static poc/frontend/.next/server/app; then
+            echo 'Fixture service secret found in generated frontend files'
+            exit 1
+          fi
           (cd poc/frontend; exec ./node_modules/.bin/next start --hostname 127.0.0.1 --port 3307) > /tmp/m04-db-frontend.log 2>&1 &
           frontend_pid=$!
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS -o /dev/null "$M01B1_FRONTEND/en"

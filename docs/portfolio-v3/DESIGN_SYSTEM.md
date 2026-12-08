@@ -15,4 +15,6 @@ The portfolio uses a white and blue editorial palette, a navy flagship section a
 
 The built site reads the generated public knowledge snapshot. A database-backed snapshot uses the active release’s profile and skills. The compatibility snapshot carries existing M03 editorial profile fields and skills for use with the reference backend. The CV download and assistant continue to use their existing endpoint contracts. The flagship illustration uses a conceptual sequence drawn from approved SiteAware copy. The separate [legacy privacy proposal](LEGACY_SITEAWARE_PRIVACY_HOTFIX.md) handles the flagged historical image.
 
+The browser receives only the navigation manifest required to validate assistant destinations. The snapshot and legacy media metadata stay on the server side of the Next.js build.
+
 See [tokens](DESIGN_TOKENS.md), [components](COMPONENT_LIBRARY.md), [visual acceptance](VISUAL_ACCEPTANCE_REPORT.md) and [accessibility](ACCESSIBILITY_REPORT.md).

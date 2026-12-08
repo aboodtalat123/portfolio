@@ -30,6 +30,12 @@ with sync_playwright() as playwright:
             assert item["verifiedOn"] and item["claimEn"] and item["claimAr"] and item["limitEn"] and item["limitAr"]
             assert payload["features"][0]["id"] == "fixture-feature"
             assert payload["architecture"][0]["id"] == "fixture-architecture"
+            rejected = page.request.post(
+                f"{BACKEND}/api/v1/assistant/chat",
+                data={"question": "APPROVED_CANARY", "language": "en", "path": "/work/siteaware-ai"},
+                headers={"Origin": BACKEND, "X-Knowledge-Version": f"{payload['releaseId']}:{payload['digest']}"},
+            )
+            assert rejected.status == 403 and rejected.json()["error"] == "service_auth_required"
     if MODE == "database-offline":
         assert response.status == 503
         assert page.request.get(f"{BACKEND}/api/health").ok

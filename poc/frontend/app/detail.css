@@ -105,7 +105,7 @@
 .assistant-composer > div { display: flex; align-items: stretch; gap: .55rem; margin-block-start: .45rem; }
 .assistant-composer input {
   min-inline-size: 0; flex: 1 1 0; padding: .55rem .75rem; min-block-size: 44px;
-  color: var(--ink); background: var(--canvas); border: 1px solid var(--rule); border-radius: var(--radius-1);
+  color: var(--ink); background: var(--canvas); border: 1px solid var(--control-rule); border-radius: var(--radius-1);
 }
 .assistant-composer input::placeholder { color: var(--muted); opacity: 1; }
 .assistant-shell button:disabled { opacity: .75; }

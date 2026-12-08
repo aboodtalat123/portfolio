@@ -10,6 +10,7 @@
 | Body text | `--ink` | `#122645` | `#eef5ff` |
 | Supporting text | `--muted` | `#425977` | `#afc2df` |
 | Decorative dividers | `--rule` | `#becde3` | `#456084` |
+| Input boundary | `--control-rule` | `#6b82a2` | `#7490b5` |
 | Action, link | `--accent` | `#164da7` | `#a9d0ff` |
 | Primary action text | `--accent-ink` | `#ffffff` | `#0c2446` |
 | Hover and emphasis fill | `--accent-soft` | `#e4efff` | `#213b5c` |
