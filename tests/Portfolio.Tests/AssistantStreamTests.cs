@@ -3,10 +3,12 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Portfolio.Web;
 using Portfolio.Web.Assistant;
 using Portfolio.Web.Endpoints;
 
@@ -14,6 +16,79 @@ namespace Portfolio.Tests;
 
 public sealed class AssistantStreamTests
 {
+    [Fact]
+    public async Task VersionedCaseQuestionsRecallReviewedNotesAndKeepProjectSourceIds()
+    {
+        using var provider = new FixtureProvider("unused", "unused");
+        var release = CaseRelease();
+        await using var app = await StartAppAsync(provider, release: release);
+        using var client = LocalClient(app);
+
+        var architecture = await PostCaseAsync(client, release, "ما البنية المعمارية لهذا المشروع؟", "ar");
+        Assert.Contains("ملاحظة معمارية معتمدة", architecture.GetProperty("answer").GetString());
+        Assert.Equal("siteaware-ai-engineering", architecture.GetProperty("sources")[0].GetProperty("id").GetString());
+        Assert.Equal("/work/siteaware-ai?lang=ar#architecture", architecture.GetProperty("sources")[0].GetProperty("url").GetString());
+
+        var contribution = await PostCaseAsync(client, release, "Did he build the entire project personally?", "en");
+        var role = release.Payload.En.Single(project => project.Slug == "siteaware-ai").Role;
+        Assert.Contains(role, contribution.GetProperty("answer").GetString());
+        Assert.Contains("does not document who did each individual task", contribution.GetProperty("answer").GetString());
+        Assert.Equal("siteaware-ai-overview", contribution.GetProperty("sources")[0].GetProperty("id").GetString());
+        Assert.Equal("/work/siteaware-ai#contribution", contribution.GetProperty("sources")[0].GetProperty("url").GetString());
+        Assert.Equal(0, provider.Calls);
+    }
+
+    [Fact]
+    public async Task VersionedCaseNavigationAndEvidenceRespectPublishedSections()
+    {
+        using var provider = new FixtureProvider("unused", "unused");
+        var release = CaseRelease();
+        await using var app = await StartAppAsync(provider, release: release);
+        using var client = LocalClient(app);
+
+        var architecture = await PostCaseAsync(client, release, "Open the architecture", "en");
+        Assert.Equal("/work/siteaware-ai#architecture", architecture.GetProperty("navigation").GetProperty("target").GetString());
+        var contribution = await PostCaseAsync(client, release, "افتح قسم المساهمة", "ar");
+        Assert.Equal("/work/siteaware-ai?lang=ar#contribution", contribution.GetProperty("navigation").GetProperty("target").GetString());
+        var capabilities = await PostCaseAsync(client, release, "Open capabilities", "en");
+        Assert.Equal("/work/siteaware-ai#capabilities", capabilities.GetProperty("navigation").GetProperty("target").GetString());
+
+        var evidence = await PostCaseAsync(client, release, "What is the published evidence?", "en");
+        Assert.Equal("/work/siteaware-ai#evidence-fixture", evidence.GetProperty("sources")[0].GetProperty("url").GetString());
+        Assert.Contains("Fixture verification limit", evidence.GetProperty("answer").GetString());
+        var absent = await PostCaseAsync(client, release, "Open evidence", "en", "/work/fairaid-gaza");
+        Assert.False(absent.TryGetProperty("navigation", out var navigation) && navigation.ValueKind == JsonValueKind.Object);
+        Assert.Equal(0, absent.GetProperty("sources").GetArrayLength());
+        Assert.Equal(0, provider.Calls);
+    }
+
+    private static KnowledgeRelease CaseRelease()
+    {
+        const string slug = "siteaware-ai";
+        var en = PublicProjectCatalog.Projects("en").ToArray();
+        var ar = PublicProjectCatalog.Projects("ar").ToArray();
+        var projectId = en.Single(project => project.Slug == slug).Id;
+        return new(Guid.NewGuid(), "fixture", new(1, en, ar,
+            Evidence: [new(projectId, slug, "fixture", "evidence-fixture", "Fixture approved claim.", "دليل معتمد.",
+                "Fixture verification limit.", "حد الدليل.", "https://example.org/proof", "fixture", new(2026, 11, 1))],
+            Architecture: [new(slug, "layer", "Reviewed architecture note.", "ملاحظة معمارية معتمدة.")],
+            Features: [new(slug, "feature", "Reviewed feature note.", "ملاحظة وظيفة معتمدة.")]));
+    }
+
+    private static async Task<JsonElement> PostCaseAsync(HttpClient client, KnowledgeRelease release, string question,
+        string language, string path = "/work/siteaware-ai")
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/assistant/chat")
+        {
+            Content = JsonContent.Create(new { question, language, path })
+        };
+        request.Headers.Add("X-Knowledge-Version", $"{release.ReleaseId}:{release.Digest}");
+        request.Headers.Add("X-Assistant-Service", "case-test-secret");
+        using var response = await client.SendAsync(request);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<JsonElement>();
+    }
+
     [Fact]
     public async Task VersionedRequestCannotFallBackToUnpinnedKnowledge()
     {
@@ -130,11 +205,18 @@ public sealed class AssistantStreamTests
         Assert.Equal(1, speech.Calls);
     }
 
-    private static async Task<WebApplication> StartAppAsync(HttpMessageHandler provider, HttpMessageHandler? speech = null)
+    private static async Task<WebApplication> StartAppAsync(HttpMessageHandler provider, HttpMessageHandler? speech = null,
+        KnowledgeRelease? release = null)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
         builder.Services.AddHttpClient();
+        builder.Services.AddHttpContextAccessor();
+        if (release is not null)
+        {
+            builder.Configuration["Knowledge:AssistantServiceSecret"] = "case-test-secret";
+            builder.Services.AddSingleton<IPublishedKnowledgeRepository>(new FixtureKnowledgeRepository(release));
+        }
         if (speech is not null)
         {
             builder.Configuration["AZURE_SPEECH_KEY"] = "test-speech";
@@ -144,15 +226,22 @@ public sealed class AssistantStreamTests
             builder.Services.AddHttpClient("azure-call-speech").ConfigurePrimaryHttpMessageHandler(() => speech);
         }
         builder.Services.AddSingleton<AzureCallSpeech>();
-        builder.Services.AddSingleton<IPortfolioAssistantService>(_ => new GeminiPortfolioAssistant(
+        builder.Services.AddSingleton<IPortfolioAssistantService>(services => new GeminiPortfolioAssistant(
             new HttpClient(provider, disposeHandler: false) { BaseAddress = new Uri("https://fixture.invalid/") },
-            new PortfolioKnowledgeService(), Options.Create(new PortfolioAssistantOptions { ApiKey = "fixture" }),
+            new PortfolioKnowledgeService(services.GetRequiredService<IHttpContextAccessor>()),
+            Options.Create(new PortfolioAssistantOptions { ApiKey = release is null ? "fixture" : "" }),
             new PortfolioAssistantBudget(), NullLogger<GeminiPortfolioAssistant>.Instance));
         var app = builder.Build();
         app.MapPortfolioAssistantEndpoints();
         app.Urls.Add("http://127.0.0.1:0");
         await app.StartAsync();
         return app;
+    }
+
+    private sealed class FixtureKnowledgeRepository(KnowledgeRelease release) : IPublishedKnowledgeRepository
+    {
+        public Task<KnowledgeRelease?> ReadActiveAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<KnowledgeRelease?>(release);
     }
 
     private static HttpClient LocalClient(WebApplication app)

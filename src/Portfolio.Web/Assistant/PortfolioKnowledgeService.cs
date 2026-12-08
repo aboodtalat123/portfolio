@@ -12,6 +12,11 @@ public sealed partial class PortfolioKnowledgeService(IHttpContextAccessor? http
         "من", "ما", "هل", "كيف", "عن", "هذا", "هذه", "على", "في", "هو", "هي",
         "اشرح", "المشروع", "الموجود", "الصفحه"
     };
+    private static readonly string[] CaseNotePrefixes =
+        ["case-audience-", "case-team-", "case-decision-", "case-test-", "case-limit-", "case-roadmap-"];
+
+    internal static bool IsCapability(PublishedProjectNote note) =>
+        !CaseNotePrefixes.Any(prefix => note.Id.StartsWith(prefix, StringComparison.Ordinal));
 
     public Task<AssistantKnowledgeContext> GetContextAsync(string question, string language, string path,
         string section, CancellationToken cancellationToken = default)
@@ -22,27 +27,53 @@ public sealed partial class PortfolioKnowledgeService(IHttpContextAccessor? http
         if (words.Overlaps(["passport", "password", "credentials", "secrets", "الجواز", "الاسرار"]))
             return Task.FromResult(new AssistantKnowledgeContext(culture, []));
 
-        var catalog = BuildCatalog(culture);
+        var detail = UsesVersionedDestinations
+            ? words.Overlaps(["architecture", "معماريه", "المعماريه", "البنيه"]) || section == "architecture"
+                ? "architecture"
+                : words.Overlaps(["capabilities", "features", "الميزات", "المزايا", "الوظائف"]) || section == "capabilities"
+                    ? "capabilities"
+                    : ""
+            : "";
+        var catalog = BuildCatalog(culture, detail);
         var suffix = culture == "ar" ? "?lang=ar" : "";
         var explicitMatches = PortfolioDialogue.MentionedProjects(Normalize(question))
             .Select(work => work.Path + suffix).ToHashSet(StringComparer.Ordinal);
+        var namedQuestion = $" {Normalize(question)} ";
+        foreach (var project in RequestRelease?.Payload.Projects(culture) ?? PublicProjectCatalog.Projects(culture))
+        {
+            if (namedQuestion.Contains($" {Normalize(project.Title)} ", StringComparison.Ordinal))
+                explicitMatches.Add("/work/" + project.Slug + suffix);
+        }
         if (words.Overlaps(["pitch", "investor", "عرض", "مستثمر"]))
             explicitMatches.Add(culture == "ar" ? "/pitch?lang=ar" : "/pitch");
         var page = path + suffix;
-        var sections = IntentSections(words);
-        if (sections.Length == 0 && section is "engineering" or "status" or "challenge" or "stack")
-            sections = ["-" + section];
+        var sections = IntentSections(words, namedQuestion);
+        if (sections.Length == 0)
+            sections = section switch
+            {
+                "engineering" or "status" or "challenge" or "stack" or "overview" => ["-" + section],
+                "architecture" or "capabilities" or "story-title" => ["-engineering"],
+                "stack-title" => ["-stack"],
+                _ => []
+            };
+        var selectedProject = explicitMatches.Any(match => match.StartsWith("/work/", StringComparison.Ordinal)) ||
+            explicitMatches.Count == 0 && path.StartsWith("/work/", StringComparison.Ordinal);
+        var evidenceRequested = UsesVersionedDestinations && selectedProject &&
+            words.Overlaps(["evidence", "verification", "proof", "الادله", "مصادر", "التحقق", "دليل"]);
         var ranked = catalog
             .Select(item =>
             {
                 var itemPage = item.Url.Split('#')[0];
                 var topic = explicitMatches.Contains(itemPage);
                 var contextual = explicitMatches.Count == 0 && path != "/" && itemPage == page;
+                if (selectedProject && !topic && !contextual ||
+                    evidenceRequested && !item.Url.Contains("#evidence-", StringComparison.Ordinal))
+                    return (Item: item, Score: 0);
                 var termScore = Tokens(item.Content + " " + string.Join(' ', item.Keywords)).Count(words.Contains);
                 var titleScore = item.Url.StartsWith("/work/", StringComparison.Ordinal)
                     ? 0 : 2 * Tokens(item.Title).Count(words.Contains);
                 if (item.SourceId == "profile" && words.Overlaps(["cv", "resume", "السيره"])) titleScore += 6;
-                var sectionScore = (topic || contextual) && sections.Any(s => item.SourceId.EndsWith(s, StringComparison.Ordinal)) ? 5 : 0;
+                var sectionScore = (topic || contextual) && sections.Any(s => item.SourceId.EndsWith(s, StringComparison.Ordinal)) ? 10 : 0;
                 return (Item: item, Score: (topic ? 10 : contextual ? 5 : 0) + termScore + sectionScore + titleScore);
             })
             .Where(item => item.Score > 0)
@@ -57,11 +88,12 @@ public sealed partial class PortfolioKnowledgeService(IHttpContextAccessor? http
         return Task.FromResult(new AssistantKnowledgeContext(culture, chosen));
     }
 
-    private static string[] IntentSections(HashSet<string> words)
+    private static string[] IntentSections(HashSet<string> words, string question)
     {
         if (words.Overlaps(["status", "roadmap", "production", "limitations", "live", "readiness", "الحاله", "حاله", "انتاج", "الانتاج", "الجاهزيه", "المستقبل", "ينفذ", "وضع", "وضعه", "وضعها", "جاهز", "جاهزيته", "جاهزيتها", "حدوده"]))
             return ["-status"];
-        if (words.Overlaps(["architecture", "design", "work", "works", "built", "engineering", "retrieval", "معماريه", "هندسه", "يعمل", "تعمل", "استرجاع", "بيشتغل", "بتشتغل", "بنيته"]))
+        if (words.Overlaps(["architecture", "design", "work", "works", "built", "engineering", "retrieval", "capabilities", "features", "معماريه", "المعماريه", "البنيه", "هندسه", "يعمل", "تعمل", "استرجاع", "بيشتغل", "بتشتغل", "بنيته", "المزايا", "الميزات", "الوظائف"]) ||
+            question.Contains(" كيف انبني ", StringComparison.Ordinal) || question.Contains(" put together ", StringComparison.Ordinal))
             return ["-engineering"];
         if (words.Overlaps(["stack", "technology", "technologies", "التقنيات", "تقنيات", "تقنياته", "تقنياتها"]))
             return ["-stack"];
@@ -73,7 +105,39 @@ public sealed partial class PortfolioKnowledgeService(IHttpContextAccessor? http
     internal KnowledgeRelease? RequestRelease =>
         httpContextAccessor?.HttpContext?.Items[ActiveKnowledge.RequestKey] as KnowledgeRelease;
 
-    private AssistantKnowledgeDocument[] BuildCatalog(string culture)
+    private bool UsesVersionedDestinations => httpContextAccessor?.HttpContext?.Request.Path == "/api/v1/assistant/chat";
+
+    internal PortfolioAssistantResult? AnswerContribution(string question, string language, string path)
+    {
+        var normalized = Normalize(question);
+        if (!ContributionQuestion().IsMatch(normalized)) return null;
+
+        var projects = RequestRelease?.Payload.Projects(language) ?? PublicProjectCatalog.Projects(language);
+        var named = PortfolioDialogue.MentionedProjects(normalized).Select(work => work.Slug).ToHashSet(StringComparer.Ordinal);
+        var padded = $" {normalized} ";
+        var mentioned = projects.Where(project => named.Contains(project.Slug) ||
+            padded.Contains($" {Normalize(project.Title)} ", StringComparison.Ordinal)).ToArray();
+        var project = mentioned.Length == 1 ? mentioned[0] : mentioned.Length == 0
+            ? projects.FirstOrDefault(item => path == "/work/" + item.Slug) : null;
+        var ar = language == "ar";
+        if (project is null || string.IsNullOrWhiteSpace(project.Role))
+            return new(ar ? "اذكر اسم المشروع لأحدد ما توثّقه دراسة الحالة عن دور عبد الرحمن."
+                          : "Name the project so I can check what its case study records about Abd Alrahman’s role.", [], "reference");
+
+        var team = (RequestRelease?.Payload.Features ?? []).Where(note =>
+            note.ProjectSlug == project.Slug && note.Id.StartsWith("case-team-", StringComparison.Ordinal))
+            .Select(note => ar ? note.Ar : note.En).ToArray();
+        var role = ar ? $"دور عبد الرحمن كما هو منشور في دراسة الحالة: {project.Role}" : $"Abd Alrahman’s published role: {project.Role}";
+        var attribution = team.Length > 0
+            ? (ar ? "مساهمات الفريق المنشورة: " : "Published team contributions: ") + string.Join(" ", team)
+            : ar ? "المواد المنشورة لا توثّق تقسيم كل مهمة بينه وبين أعضاء الفريق."
+                 : "The public case study does not document who did each individual task on the team.";
+        var answer = role + "\n\n" + attribution;
+        var target = "/work/" + project.Slug + (ar ? "?lang=ar" : "") + (UsesVersionedDestinations ? "#contribution" : "");
+        return new(answer, [new(project.Slug + "-overview", project.Title, target)], "reference");
+    }
+
+    private AssistantKnowledgeDocument[] BuildCatalog(string culture, string detail)
     {
         var ar = culture == "ar";
         var query = ar ? "?lang=ar" : "";
@@ -111,28 +175,36 @@ public sealed partial class PortfolioKnowledgeService(IHttpContextAccessor? http
             {
                 var path = "/work/" + project.Slug + query;
                 var featured = Editorial.Work.Any(work => work.Slug == project.Slug);
-                documents.Add(new(project.Slug + "-overview", project.Title, path, $"{project.Summary} {project.Role}", []));
+                documents.Add(new(project.Slug + "-overview", project.Title, path + (UsesVersionedDestinations ? "#overview" : ""), $"{project.Summary} {project.Role}", []));
+                var engineering = project.Solution;
+                var engineeringAnchor = featured ? "#engineering" : "#story-title";
+                var architecture = (release.Payload.Architecture ?? []).Where(item => item.ProjectSlug == project.Slug);
+                var capabilities = (release.Payload.Features ?? []).Where(item => item.ProjectSlug == project.Slug && IsCapability(item));
+                var notes = detail switch
+                {
+                    "architecture" => architecture.ToArray(),
+                    "capabilities" => capabilities.ToArray(),
+                    _ => []
+                };
+                if (notes.Length > 0)
+                {
+                    engineering = string.Join(" ", notes.Select(note => ar ? note.Ar : note.En));
+                    engineeringAnchor = "#" + detail;
+                }
                 documents.Add(new(project.Slug + "-engineering", project.Title,
-                    path + (featured ? "#engineering" : "#story-title"), project.Solution, []));
+                    path + engineeringAnchor, engineering, []));
                 documents.Add(new(project.Slug + "-stack", project.Title,
                     path + (featured ? "#stack" : "#stack-title"), string.Join(" · ", project.Technologies), []));
-                if (featured)
+                if (featured || UsesVersionedDestinations)
                 {
                     documents.Add(new(project.Slug + "-challenge", project.Title, path + "#challenge", project.Challenge, []));
                     documents.Add(new(project.Slug + "-status", project.Title, path + "#status", project.Outcome, []));
                 }
-                if (httpContextAccessor?.HttpContext?.Request.Path == "/api/v1/assistant/chat")
+                if (UsesVersionedDestinations)
                 {
                     foreach (var evidence in release.Payload.DisplayEvidence().Where(item => item.ProjectSlug == project.Slug))
                         documents.Add(new(evidence.SourceId, project.Title, path + "#" + evidence.Anchor,
                             ar ? $"{evidence.ClaimAr} {evidence.LimitAr}" : $"{evidence.ClaimEn} {evidence.LimitEn}", []));
-                }
-                foreach (var note in (release.Payload.Features ?? []).Concat(release.Payload.Architecture ?? [])
-                    .Where(item => item.ProjectSlug == project.Slug))
-                {
-                    var index = documents.FindLastIndex(item => item.SourceId == project.Slug + "-engineering");
-                    var engineering = documents[index];
-                    documents[index] = engineering with { Content = engineering.Content + " " + (ar ? note.Ar : note.En) };
                 }
             }
             return documents.ToArray();
@@ -180,4 +252,7 @@ public sealed partial class PortfolioKnowledgeService(IHttpContextAccessor? http
 
     [GeneratedRegex(@"[\p{L}\p{N}]+")]
     private static partial Regex Words();
+
+    [GeneratedRegex(@"\b(?:contributions?|contributed|ownership|personally|team s (?:role|work)|his (?:role|part)|(?:what|did) (?:did )?(?:he|abd alrahman|the team) (?:build|implement|design|write|do|own)|what (?:was|is) (?:abd alrahman s|the team s) role|دوره|دور عبد الرحمن|المساهمه|مساهمته|ساهم|عمل الفريق|دور الفريق|بمفرده|لحاله|بنفسه|شو عمل|شو اشتغل)\b")]
+    private static partial Regex ContributionQuestion();
 }

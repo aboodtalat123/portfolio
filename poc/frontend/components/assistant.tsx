@@ -47,11 +47,14 @@ export default function Assistant({ locale, path, version, destinations, heading
     setBusy(true);
     setError(undefined);
     setReply(undefined);
+    const fragment = window.location.hash.slice(1);
+    const section = /^[a-z][a-z0-9-]*$/.test(fragment) && document.getElementById(fragment)?.closest("main")
+      ? fragment : undefined;
     try {
       const response = await fetch("/api/v1/assistant", {
         method: "POST", signal: controller.signal,
         headers: { "Content-Type": "application/json", "X-Knowledge-Version": version },
-        body: JSON.stringify({ question: text, language: locale, path, history: turns }),
+        body: JSON.stringify({ question: text, language: locale, path, section, history: turns }),
       });
       if (response.status === 409 || response.status === 429) {
         setError(response.status === 409 ? "stale" : "limited");

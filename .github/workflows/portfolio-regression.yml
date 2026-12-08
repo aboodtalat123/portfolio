@@ -16,7 +16,7 @@ permissions:
 jobs:
   local-regression:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     services:
       postgres:
         image: postgres:16
@@ -81,6 +81,7 @@ jobs:
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS -o /dev/null http://127.0.0.1:3306/en
           python tests/browser/m03_editorial.py
           python tests/browser/m04_design.py --url "$PORTFOLIO_FRONTEND_ORIGIN"
+          python tests/browser/m05_case_studies.py --url "$PORTFOLIO_FRONTEND_ORIGIN"
       - name: Run design and evidence checks on a real publication
         env:
           M01B_TEST_ADMIN: postgres
@@ -106,11 +107,28 @@ jobs:
             echo 'Fixture service secret found in generated frontend files'
             exit 1
           fi
+          if grep -rlE 'site-ai-showcase\.png|PRIVATE_CANARY|PENDING_CANARY' poc/frontend/.next/static poc/frontend/.next/server/app --include='*.js' --include='*.html' --include='*.rsc'; then
+            echo 'Restricted media or evidence markers found in the synthetic publication build'
+            exit 1
+          fi
           (cd poc/frontend; exec ./node_modules/.bin/next start --hostname 127.0.0.1 --port 3307) > /tmp/m04-db-frontend.log 2>&1 &
           frontend_pid=$!
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS -o /dev/null "$M01B1_FRONTEND/en"
           python tests/browser/m01b1_evidence.py active
           python tests/browser/m04_design.py --url "$M01B1_FRONTEND" --evidence --out tmp/m04-db-design
+          python tests/browser/m05_case_studies.py --url "$M01B1_FRONTEND" --publication --out tmp/m05-case-studies/publication
+          active_release="$(psql -XAt -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 55491 -U postgres -d "$M01B_TEST_DB" \
+            -c 'SELECT release_id FROM knowledge_delivery.active_release')"
+          baseline_release="$(psql -XAt -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 55491 -U postgres -d "$M01B_TEST_DB" \
+            -c "SELECT release_id FROM knowledge_delivery.snapshot WHERE payload->'evidence' = '[]'::jsonb")"
+          psql -X -v ON_ERROR_STOP=1 -v active="$active_release" -v baseline="$baseline_release" \
+            -h 127.0.0.1 -p 55491 -U m01b_test_publisher -d "$M01B_TEST_DB" <<'SQL'
+          SELECT knowledge_private.withdraw_evidence('verified-fixture', :'active'::uuid, :'baseline'::uuid);
+          SQL
+          python tests/browser/m01b1_evidence.py withdrawn
+          psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 55491 -U postgres -d postgres \
+            -c "ALTER DATABASE $M01B_TEST_DB ALLOW_CONNECTIONS false"
+          python tests/browser/m01b1_evidence.py database-offline
           kill "$backend_pid"
           wait "$backend_pid" || true
           python tests/browser/m01b1_evidence.py backend-offline
@@ -122,5 +140,13 @@ jobs:
           path: |
             tmp/m04-design/
             tmp/m04-db-design/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload case study screenshots and accessibility reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m05-case-study-browser-evidence
+          path: tmp/m05-case-studies/
           if-no-files-found: warn
           retention-days: 14

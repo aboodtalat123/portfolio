@@ -4,8 +4,12 @@ export type DestinationManifest = {
   slugs: string[];
   aliases: Record<string, string>;
   evidenceAnchors: Record<string, string[]>;
+  sections?: Record<string, string[]>;
 };
-const projectAnchors = new Set(["", "#challenge", "#engineering", "#status", "#stack", "#story-title", "#stack-title"]);
+const projectAnchors = new Set([
+  "", "#overview", "#challenge", "#engineering", "#contribution", "#status", "#stack",
+  "#story-title", "#stack-title", "#assistant",
+]);
 
 function projectDestination(raw: string, locale: Locale, manifest: DestinationManifest): string | null {
   if (!raw.startsWith("/work/")) return null;
@@ -13,7 +17,8 @@ function projectDestination(raw: string, locale: Locale, manifest: DestinationMa
   const slug = manifest.aliases[url.pathname] ?? url.pathname.slice("/work/".length);
   if (url.origin !== "https://portfolio.invalid" || !manifest.slugs.includes(slug) ||
       !["", "?lang=ar"].includes(url.search) ||
-      (!projectAnchors.has(url.hash) && !manifest.evidenceAnchors[slug]?.includes(url.hash))) return null;
+      (!projectAnchors.has(url.hash) && !manifest.evidenceAnchors[slug]?.includes(url.hash) &&
+        !manifest.sections?.[slug]?.includes(url.hash))) return null;
   return `/${locale}/work/${slug}${url.hash}`;
 }
 

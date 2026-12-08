@@ -14,13 +14,31 @@ public static partial class AssistantNavigationPolicy
         ("about", new("Engineering practice", "الممارسة الهندسية"), ["about", "profile", "الملف المهني"])
     ];
 
-    public static AssistantNavigation? FromQuestion(ValidatedAssistantRequest request)
+    private static readonly (string Anchor, LocalText Label, string[] Aliases)[] CaseSections =
+    [
+        ("overview", new("Overview", "نظرة عامة"), ["overview", "نظره عامه", "الملخص"]),
+        ("challenge", new("Challenge", "التحدي"), ["challenge", "التحدي"]),
+        ("contribution", new("Contribution", "المساهمة"), ["contribution", "his role", "المساهمه", "دوره", "دور عبد الرحمن"]),
+        ("engineering", new("Engineering approach", "الحل الهندسي"), ["engineering", "engineering approach", "solution", "الحل الهندسي"]),
+        ("architecture", new("Architecture", "البنية المعمارية"), ["architecture", "البنيه المعماريه", "المعماريه", "معماريه"]),
+        ("capabilities", new("Capabilities", "الوظائف"), ["capabilities", "features", "الميزات", "المزايا", "الوظايف", "الوظائف"]),
+        ("stack", new("Technology stack", "التقنيات المستخدمة"), ["stack", "technology stack", "التقنيات", "التقنيات المستخدمه"]),
+        ("status", new("Project status", "حالة المشروع"), ["status", "project status", "الحاله", "حاله المشروع"]),
+        ("evidence", new("Published evidence", "الأدلة المنشورة"), ["evidence", "published evidence", "الادله", "الادله المنشوره"]),
+        ("assistant", new("Ask about this project", "اسأل عن هذا المشروع"), ["assistant", "project assistant", "المساعد", "مساعد المشروع"])
+    ];
+
+    public static AssistantNavigation? FromQuestion(ValidatedAssistantRequest request,
+        KnowledgePayload? payload = null, bool versioned = false)
     {
         var command = NavigationCommand().Match(ArabicDiacritics().Replace(request.Question.Trim(), ""));
         if (!command.Success) return null;
         var value = command.Groups["target"].Value.Trim().TrimEnd('.', '!', '؟', '?').ToLowerInvariant();
         value = ProjectPrefix().Replace(value, "");
         var query = request.Language == "ar" ? "?lang=ar" : "";
+
+        if (versioned && ProjectSection(request, value, query, payload) is { } projectSection)
+            return projectSection;
 
         if (value is "cv" or "the cv" or "the technical cv" or "my cv" or "resume" or "résumé" or "السيرة" or "السيرة الذاتية")
             return new("openCv", "/cv" + query, new LocalText("Open CV", "افتح السيرة").In(request.Language));
@@ -52,10 +70,53 @@ public static partial class AssistantNavigationPolicy
             new("openProject", "/work/" + catalogProject.Slug + query, catalogProject.Title);
     }
 
+    private static AssistantNavigation? ProjectSection(ValidatedAssistantRequest request, string value, string query,
+        KnowledgePayload? payload)
+    {
+        var normalized = PortfolioKnowledgeService.Normalize(value);
+        if (normalized.StartsWith("the ", StringComparison.Ordinal)) normalized = normalized[4..];
+        var projects = payload?.Projects(request.Language) ?? PublicProjectCatalog.Projects(request.Language);
+        var command = CaseSections.SelectMany(section => section.Aliases.Select(alias =>
+            (Section: section, ProjectName: ProjectNameForSection(normalized, alias))))
+            .FirstOrDefault(match => match.ProjectName is not null);
+        if (command.ProjectName is null) return null;
+
+        var projectName = command.ProjectName;
+        var aliasSlug = PortfolioDialogue.SlugForProjectName(projectName);
+        var project = projectName is "" or "this project" or "هذا المشروع"
+            ? projects.FirstOrDefault(item => request.Path == "/work/" + item.Slug)
+            : projects.FirstOrDefault(item => item.Slug == aliasSlug ||
+                PortfolioKnowledgeService.Normalize(item.Slug) == projectName ||
+                PortfolioKnowledgeService.Normalize(item.Title) == projectName);
+        if (project is null) return null;
+
+        var section = command.Section;
+        if (section.Anchor == "architecture" && payload?.Architecture?.Any(item => item.ProjectSlug == project.Slug) != true)
+            section = CaseSections.First(item => item.Anchor == "engineering");
+        if (section.Anchor == "capabilities" && payload?.Features?.Any(item =>
+                item.ProjectSlug == project.Slug && PortfolioKnowledgeService.IsCapability(item)) != true ||
+            section.Anchor == "evidence" && payload?.DisplayEvidence().Any(item => item.ProjectSlug == project.Slug) != true)
+            return null;
+
+        return new("scrollToSection", "/work/" + project.Slug + query + "#" + section.Anchor,
+            section.Label.In(request.Language));
+    }
+
+    private static string? ProjectNameForSection(string command, string alias)
+    {
+        if (command == alias) return "";
+        foreach (var separator in new[] { " of ", " in ", " في " })
+        {
+            var prefix = alias + separator;
+            if (command.StartsWith(prefix, StringComparison.Ordinal)) return command[prefix.Length..];
+        }
+        return command.EndsWith(" " + alias, StringComparison.Ordinal) ? command[..^(alias.Length + 1)] : null;
+    }
+
     [GeneratedRegex(@"^(?:(?:لو سمحت|ممكن)\s+)?(?:open|show(?: me)?|go to|take me to|(?:افتح|تفتح)(?:\s?لي)?|أرني|وريني|فرجيني|وديني (?:على|إلى|الى|ع)|خذني (?:إلى|الى|على)|انزل (?:على|لقسم|عند)|اذهب إلى)\s+(?<target>.+)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex NavigationCommand();
 
-    [GeneratedRegex(@"^(?:مشروع|صفحة|قسم|the project|project)\s+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(?:مشروع|صفحة|قسم|the project|the section|project|section)\s+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex ProjectPrefix();
 
     [GeneratedRegex(@"[\u064B-\u0652\u0670\u0640]")]
