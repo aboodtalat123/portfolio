@@ -7,6 +7,8 @@ const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const requiredText = ["title", "category", "summary", "challenge", "solution", "role", "outcome"];
 const projectFields = new Set(["id", "slug", ...requiredText, "completedYear", "isFeatured", "previewUrl", "repositoryUrl", "media", "technologies"]);
 const nonempty = value => typeof value === "string" && value.trim().length > 0;
+const profileFields = ["identity", "profession", "bio"];
+const editorialFields = ["founder", "experience", "education"];
 
 function validProjects(projects) {
   return Array.isArray(projects) &&
@@ -29,16 +31,20 @@ export function validateSnapshot(data) {
   if ((data.releaseId !== undefined || data.digest !== undefined) &&
       (!guid.test(data.releaseId) || !/^[0-9a-f]{64}$/.test(data.digest)))
     throw new Error("Invalid publication version");
+  const english = data.profile?.en;
+  const arabic = data.profile?.ar;
+  if (!english || !arabic || ![english, arabic].every(profile =>
+      profileFields.every(field => nonempty(profile[field])) &&
+      Object.keys(profile).every(field => profileFields.includes(field) || editorialFields.includes(field))) ||
+      !editorialFields.every(field =>
+        (!(field in english) && !(field in arabic)) || (nonempty(english[field]) && nonempty(arabic[field]))))
+    throw new Error("Incomplete localized profile");
+  if ((data.skills !== undefined || data.releaseId !== undefined) &&
+      (!Array.isArray(data.skills) || !data.skills.length ||
+        !data.skills.every(item => item && Object.keys(item).length === 2 && nonempty(item.en) && nonempty(item.ar))))
+    throw new Error("Invalid skills");
   if (data.releaseId !== undefined) {
     const ids = new Map(data.en.map(project => [project.slug, project.id]));
-    for (const locale of ["ar", "en"]) {
-      const profile = data.profile?.[locale];
-      if (!profile || !["identity", "profession", "bio"].every(field => nonempty(profile[field])))
-        throw new Error("Incomplete localized profile");
-    }
-    if (!Array.isArray(data.skills) || !data.skills.length ||
-      !data.skills.every(item => nonempty(item.en) && nonempty(item.ar)))
-      throw new Error("Invalid skills");
     if (!data.aliases || typeof data.aliases !== "object" || Array.isArray(data.aliases) ||
       !Object.entries(data.aliases).every(([path, canonical]) =>
         /^\/work\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path) && ids.has(canonical) &&

@@ -446,13 +446,33 @@
     "en": {
       "identity": "Abd Alrahman Talat Abu Salem",
       "profession": "Applied AI Engineer · Full-Stack Software Developer",
-      "bio": "I build software that understands the systems people work in. My work connects grounded AI, reliable data workflows and full-stack product engineering."
+      "bio": "I build software that understands the systems people work in. My work connects grounded AI, reliable data workflows and full-stack product engineering.",
+      "founder": "Founder of TalatAI",
+      "experience": "Independent software development and applied AI engineering across product architecture, APIs, contextual interfaces and automated verification.",
+      "education": "Bachelor of Information Technology, Mobile Computing & Smart Device Applications, Islamic University of Gaza (in progress). Arabic native, English intermediate."
     },
     "ar": {
       "identity": "عبد الرحمن طلعت أبو سالم",
       "profession": "مهندس ذكاء اصطناعي تطبيقي · مطور برمجيات متكاملة",
-      "bio": "أبني برمجيات تفهم الأنظمة التي يعمل فيها الناس، وأجمع بين الذكاء الاصطناعي المدعوم بالأدلة وتدفقات البيانات الموثوقة وهندسة المنتجات المتكاملة."
+      "bio": "أبني برمجيات تفهم الأنظمة التي يعمل فيها الناس، وأجمع بين الذكاء الاصطناعي المدعوم بالأدلة وتدفقات البيانات الموثوقة وهندسة المنتجات المتكاملة.",
+      "founder": "مؤسس TalatAI",
+      "experience": "تطوير برمجيات مستقل وهندسة ذكاء اصطناعي تطبيقي تشمل معمارية المنتجات وواجهات البرمجة والتجارب السياقية والتحقق الآلي.",
+      "education": "بكالوريوس تكنولوجيا المعلومات، الحوسبة المتنقلة وتطبيقات الأجهزة الذكية، الجامعة الإسلامية بغزة (قيد الدراسة). العربية اللغة الأم والإنجليزية مستوى متوسط."
     }
   },
-  "revision": "eb384990cd73799e13c8fecf0f918d7898961eef09c26896a39e8035f769cc65"
+  "skills": [
+    {
+      "en": "LLM integration, hybrid retrieval, multimodal document processing, OCR and grounding evaluation.",
+      "ar": "تكامل النماذج اللغوية والاسترجاع الهجين ومعالجة الوثائق متعددة الوسائط والتعرف الضوئي وتقييم الاستناد إلى الأدلة."
+    },
+    {
+      "en": "Python · FastAPI · C# · ASP.NET Core · React · TypeScript · Blazor · PWA",
+      "ar": "Python · FastAPI · C# · ASP.NET Core · React · TypeScript · Blazor · PWA"
+    },
+    {
+      "en": "PostgreSQL · pgvector · EF Core · SQLite · IndexedDB · Playwright · Docker",
+      "ar": "PostgreSQL · pgvector · EF Core · SQLite · IndexedDB · Playwright · Docker"
+    }
+  ],
+  "revision": "7910934e7aeadbf52037bf46e15e3bad9c31ec9f3818b6f752945eee956224a3"
 }
