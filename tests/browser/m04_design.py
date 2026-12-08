@@ -5,6 +5,7 @@ import hashlib
 import html
 import json
 import os
+import traceback
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -39,7 +40,11 @@ def keyboard_controls(page, theme):
     page.keyboard.press("Tab")
     skip = page.locator('a[href="#content"]').first
     expect(skip).to_be_focused()
-    assert skip.evaluate("n => n.getBoundingClientRect().top >= 0 && getComputedStyle(n).outlineStyle !== 'none'")
+    page.wait_for_function("""() => {
+        const n = document.activeElement;
+        return n.matches('a[href="#content"]:focus-visible') &&
+            n.getBoundingClientRect().top >= 0 && getComputedStyle(n).outlineStyle !== 'none';
+    }""")
     page.keyboard.press("Enter")
     expect(page.locator("main")).to_be_focused()
     # Start the tab sequence at the beginning of the page, as a visitor entering the header would.
@@ -51,7 +56,8 @@ def keyboard_controls(page, theme):
         if toggle.evaluate("n => n === document.activeElement"):
             break
     expect(toggle).to_be_focused()
-    assert toggle.evaluate("n => getComputedStyle(n).outlineStyle !== 'none'")
+    page.wait_for_function("""() => document.activeElement.matches('[data-theme-toggle]:focus-visible') &&
+        getComputedStyle(document.activeElement).outlineStyle !== 'none'""")
     page.keyboard.press("Enter")
     other = "dark" if theme == "light" else "light"
     expect(page.locator("html")).to_have_attribute("data-theme", other)
@@ -105,8 +111,10 @@ def run_state(browser, base, output, axe, locale, theme, width, route, evidence)
         if width == 320:
             original = page.locator("body").evaluate("n => parseFloat(getComputedStyle(n).fontSize)")
             page.add_style_tag(content="html { font-size: 200% !important; }")
-            actual = page.locator("body").evaluate("n => parseFloat(getComputedStyle(n).fontSize)")
-            assert actual >= original * 1.99, "Document text did not enlarge"
+            page.wait_for_function(
+                "size => parseFloat(getComputedStyle(document.body).fontSize) >= size",
+                arg=original * 1.99,
+            )
             assert_reflow(page)
             state["textScale"] = 2
         if width == 768:
@@ -116,7 +124,7 @@ def run_state(browser, base, output, axe, locale, theme, width, route, evidence)
         assert not state["axe"]["violations"], [issue["rule"] for issue in state["axe"]["violations"]]
         state["status"] = "passed"
     except Exception as exc:
-        state.update(status="failed", error=str(exc))
+        state.update(status="failed", error=str(exc) or traceback.format_exc())
     finally:
         context.close()
     print(label, state["status"], state.get("error", ""), flush=True)
