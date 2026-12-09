@@ -20,9 +20,13 @@ SLUGS = (
 )
 PILOTS = {"siteaware-ai": "retrieval", "tebiha": "pipeline"}
 SECTIONS = {"overview", "challenge", "engineering", "contribution", "stack", "status", "assistant"}
+NOTE_SECTIONS = {
+    "audience": "challenge", "team": "contribution", "decision": "decisions",
+    "test": "verification", "limit": "limitations", "roadmap": "roadmap",
+}
 EVIDENCE_ANCHOR = "evidence-verified-fixture"
 FORBIDDEN = ("PRIVATE_CANARY", "PENDING_CANARY", "site-ai-showcase.png")
-WIDTHS = (320, 390, 768, 1440)
+WIDTHS = (320, 390, 768, 1440, 1920)
 
 
 def assert_locale(page, locale, theme):
@@ -30,6 +34,36 @@ def assert_locale(page, locale, theme):
     expect(root).to_have_attribute("lang", locale)
     expect(root).to_have_attribute("dir", "rtl" if locale == "ar" else "ltr")
     expect(root).to_have_attribute("data-theme", theme)
+
+
+def fixture_note(group, locale):
+    return f"ملاحظة اختبار {group}" if locale == "ar" else f"Synthetic {group} note"
+
+
+def check_case_details(page, slug, locale, fixture):
+    diagrams = page.locator("#architecture [data-diagram-kind]")
+    if slug == "fairaid-gaza":
+        expect(diagrams).to_have_count(0)
+    else:
+        assert diagrams.count() >= 1, f"Missing diagram for {slug}"
+        for diagram in diagrams.all():
+            expect(diagram.locator("figcaption")).not_to_be_empty()
+            assert diagram.locator("li").count() >= 1, f"Empty diagram for {slug}"
+    if slug in PILOTS:
+        expect(page.locator(f'#architecture [data-diagram-kind="{PILOTS[slug]}"]')).to_have_count(1)
+    if fixture:
+        expect(diagrams.locator('li').get_by_text(
+            "معمارية اختبار" if locale == "ar" else "Synthetic architecture", exact=True,
+        )).to_have_count(1)
+        expect(page.locator("#capabilities")).to_contain_text("ميزة اختبار" if locale == "ar" else "Synthetic feature")
+    for group, section in NOTE_SECTIONS.items():
+        note = fixture_note(group, locale)
+        if fixture:
+            expect(page.locator(f"#{section}")).to_contain_text(note)
+        else:
+            expect(page.locator("main").get_by_text(note, exact=True)).to_have_count(0)
+    if not fixture:
+        expect(page.locator("#evidence, #decisions, #verification, #limitations, #roadmap")).to_have_count(0)
 
 
 def audit_scroll(page):
@@ -133,11 +167,10 @@ def run_state(browser, base, axe, output, slug, locale, theme, width, publicatio
         else:
             assert "APPROVED_CANARY" not in markup
             expect(page.locator("#evidence")).to_have_count(0)
-        if slug in PILOTS:
-            expect(page.locator(f'#architecture [data-diagram-kind="{PILOTS[slug]}"]')).to_have_count(1)
-            image = f"{label}.png"
-            page.screenshot(path=output / image, full_page=True, animations="disabled")
-            row["screenshot"] = image
+        check_case_details(page, slug, locale, has_evidence)
+        image = f"{label}.png"
+        page.screenshot(path=output / image, full_page=True, animations="disabled")
+        row["screenshot"] = image
         page.add_script_tag(path=str(axe))
         row["axe"] = page.evaluate(AXE_AUDIT)
         assert row["axe"]["version"] == "4.14.1"
@@ -168,7 +201,7 @@ def check_unknown_routes(browser, base):
     rows = []
     try:
         for locale in ("en", "ar"):
-            response = page.goto(f"{base}/{locale}/work/m05-no-such-project")
+            response = page.goto(f"{base}/{locale}/work/missing-project-fixture")
             status = response.status if response else None
             rows.append({"locale": locale, "httpStatus": status, "passed": status == 404})
     finally:
@@ -189,7 +222,7 @@ def write_report(output, result):
                        f"<td>{html.escape(row.get('error', ''))}</td></tr>")
     routes = ", ".join(f"{row['locale']} {row['httpStatus']}" for row in result["unknownRoutes"])
     passed = sum(row["status"] == "passed" for row in result["states"])
-    title = "M05 case studies with synthetic PostgreSQL evidence" if result["syntheticEvidence"] else "M05 public case studies"
+    title = "M06 case studies with synthetic PostgreSQL evidence" if result["syntheticEvidence"] else "M06 public case studies"
     (output / "index.html").write_text(f"""<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>{title}</title>
@@ -198,7 +231,7 @@ table{{border-collapse:collapse}} th,td{{text-align:left;padding:.3rem .6rem;bor
 <main><h1>{title}</h1><p>{passed} of {len(entries)} rendered states passed.
 Unknown project HTTP responses: {routes}.</p>
 <p><a href="case-study-results.json">Detailed browser and axe results</a></p>
-<table><thead><tr><th>Case and pilot screenshot</th><th>Status</th><th>Failure</th></tr></thead>
+<table><thead><tr><th>Case and full-page screenshot</th><th>Status</th><th>Failure</th></tr></thead>
 <tbody>{''.join(entries)}</tbody></table></main></html>""", encoding="utf-8")
 
 
@@ -206,7 +239,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", required=True)
     parser.add_argument("--axe", type=Path, default=Path("tmp/m04-tools/node_modules/axe-core/axe.min.js"))
-    parser.add_argument("--out", type=Path, default=Path("tmp/m05-case-studies/reference"))
+    parser.add_argument("--out", type=Path, default=Path("tmp/m06-case-studies/reference"))
     parser.add_argument("--publication", action="store_true", help="Use the disposable synthetic PostgreSQL publication")
     args = parser.parse_args()
     assert urlsplit(args.url).hostname in {"localhost", "127.0.0.1", "::1"}, "Use a loopback release build"

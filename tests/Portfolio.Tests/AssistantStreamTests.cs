@@ -62,6 +62,29 @@ public sealed class AssistantStreamTests
         Assert.Equal(0, provider.Calls);
     }
 
+    [Fact]
+    public async Task VersionedCaseUsesTheSharedArchitectureLockAndKeepsPlansSeparate()
+    {
+        using var provider = new FixtureProvider("unused", "unused");
+        var release = CaseRelease();
+        await using var app = await StartAppAsync(provider, release: release);
+        using var client = LocalClient(app);
+
+        var architecture = await PostCaseAsync(client, release, "Open architecture", "en", "/work/tebiha");
+        Assert.Equal("/work/tebiha#architecture", architecture.GetProperty("navigation").GetProperty("target").GetString());
+        var fairAid = await PostCaseAsync(client, release, "Open architecture", "en", "/work/fairaid-gaza");
+        Assert.Equal("/work/fairaid-gaza#engineering", fairAid.GetProperty("navigation").GetProperty("target").GetString());
+
+        var roadmap = await PostCaseAsync(client, release, "What is the roadmap?", "en");
+        Assert.Contains("Future fixture plan", roadmap.GetProperty("answer").GetString());
+        Assert.Equal("/work/siteaware-ai#roadmap", roadmap.GetProperty("sources")[0].GetProperty("url").GetString());
+        var capabilities = await PostCaseAsync(client, release, "What are the capabilities?", "en");
+        Assert.DoesNotContain("Future fixture plan", capabilities.GetProperty("answer").GetString());
+        var unavailable = await PostCaseAsync(client, release, "What is the roadmap?", "en", "/work/tebiha");
+        Assert.Equal(0, unavailable.GetProperty("sources").GetArrayLength());
+        Assert.Equal(0, provider.Calls);
+    }
+
     private static KnowledgeRelease CaseRelease()
     {
         const string slug = "siteaware-ai";
@@ -72,7 +95,8 @@ public sealed class AssistantStreamTests
             Evidence: [new(projectId, slug, "fixture", "evidence-fixture", "Fixture approved claim.", "دليل معتمد.",
                 "Fixture verification limit.", "حد الدليل.", "https://example.org/proof", "fixture", new(2026, 11, 1))],
             Architecture: [new(slug, "layer", "Reviewed architecture note.", "ملاحظة معمارية معتمدة.")],
-            Features: [new(slug, "feature", "Reviewed feature note.", "ملاحظة وظيفة معتمدة.")]));
+            Features: [new(slug, "feature", "Reviewed feature note.", "ملاحظة وظيفة معتمدة."),
+                new(slug, "case-roadmap-fixture", "Future fixture plan.", "خطة اختبار مستقبلية.")]));
     }
 
     private static async Task<JsonElement> PostCaseAsync(HttpClient client, KnowledgeRelease release, string question,

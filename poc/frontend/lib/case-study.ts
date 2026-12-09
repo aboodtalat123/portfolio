@@ -99,6 +99,10 @@ export const caseDestinations: DestinationManifest = {
     return [slug, study ? [
       ...(study.diagrams.length ? ["#architecture"] : []),
       ...(study.capabilities.length ? ["#capabilities"] : []),
+      ...(study.decisions.length ? ["#decisions"] : []),
+      ...(study.testing.length ? ["#verification"] : []),
+      ...(study.limitations.length ? ["#limitations"] : []),
+      ...(study.roadmap.length ? ["#roadmap"] : []),
       ...(study.evidence.length ? ["#evidence"] : []),
     ] : []];
   })),

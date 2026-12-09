@@ -28,7 +28,7 @@ with sync_playwright() as playwright:
             assert item["anchor"] == ANCHOR and item["projectId"] == project["id"]
             assert item["sourceUrl"] == "https://example.org/fixture" and item["sourceVersion"] == "v1"
             assert item["verifiedOn"] and item["claimEn"] and item["claimAr"] and item["limitEn"] and item["limitAr"]
-            assert payload["features"][0]["id"] == "fixture-feature"
+            assert any(feature["id"] == "fixture-feature" for feature in payload["features"])
             assert payload["architecture"][0]["id"] == "fixture-architecture"
             rejected = page.request.post(
                 f"{BACKEND}/api/v1/assistant/chat",

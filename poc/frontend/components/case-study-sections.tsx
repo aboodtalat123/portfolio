@@ -57,9 +57,9 @@ export function CaseStudySections({ study, locale, assistant }: { study: CaseStu
     }] : []),
     { id: "status", title: t.status, headingId: "status-title", content: <>
       <p>{study.readiness}</p>
-      {study.limitations.length > 0 && <><h3>{t.limitations}</h3><Notes notes={study.limitations} locale={locale} /></>}
       {study.demonstration && <a className="text-link" href={study.demonstration} rel="noreferrer">{t.demo}<ArrowIcon /></a>}
     </> },
+    ...(study.limitations.length ? [{ id: "limitations", title: t.limitations, content: <Notes notes={study.limitations} locale={locale} /> }] : []),
     ...(study.media.length ? [{
       id: "media", title: t.media, content: <div className="approved-media case-gallery">
         {study.media.map(item => <figure key={item.src}>

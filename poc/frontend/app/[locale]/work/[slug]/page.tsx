@@ -26,14 +26,23 @@ export default async function Study({ params }: Params) {
   if (alias && alias !== slug) redirect(`/${locale}/work/${alias}`);
   const study = caseStudyFor(slug, locale);
   if (!study) notFound();
+  const concept = study.diagrams[0];
+  const flagship = slug === "siteaware-ai" || slug === "tebiha";
+  const ar = locale === "ar";
 
   return <main id="content" tabIndex={-1} className="shell detail-page">
     <header id="overview" className="case-intro" data-case-anchor>
-      <Link className="detail-back" href={`/${locale}#work`}>{locale === "ar" ? "كل المشاريع" : "All projects"}</Link>
-      <div className="case-header-copy">
-        <p className="case-category">{study.category}</p>
-        <h1>{study.title}</h1>
-        <p className="detail-lead">{study.overview}</p>
+      <Link className="detail-back" href={`/${locale}#work`}>{ar ? "كل المشاريع" : "All projects"}</Link>
+      <div className={concept ? "case-header-copy case-header-with-concept" : "case-header-copy"}>
+        <div>
+          <p className="case-category">{study.category}</p>
+          <h1>{study.title}</h1>
+          <p className="detail-lead">{study.overview}</p>
+        </div>
+        {concept && <div className={flagship ? "case-concept case-concept-flagship" : "case-concept"}>
+          <strong>{concept.title[locale]}</strong>
+          <a href="#architecture">{ar ? "استكشف المعمارية" : "Explore the architecture"}</a>
+        </div>}
       </div>
     </header>
     <CaseStudySections study={study} locale={locale}
