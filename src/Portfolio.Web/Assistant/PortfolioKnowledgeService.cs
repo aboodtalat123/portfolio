@@ -198,23 +198,24 @@ public sealed partial class PortfolioKnowledgeService(IHttpContextAccessor? http
                 ["lab", "experiments", "مختبر", "تجارب"])
         };
 
-        if (RequestRelease is { } release)
+        var payload = RequestRelease?.Payload;
+        if (payload is not null || UsesVersionedDestinations)
         {
-            if (release.Payload.Profile?.TryGetValue(culture, out var profile) == true)
+            if (payload?.Profile?.TryGetValue(culture, out var profile) == true)
                 documents[0] = documents[0] with { Content = $"{profile.Identity} — {profile.Profession}. {Editorial.Founder.In(culture)}. {profile.Bio}" };
-            if (release.Payload.Skills is { Length: > 0 } skills)
+            if (payload?.Skills is { Length: > 0 } skills)
                 documents[2] = documents[2] with { Content = string.Join(" · ", skills.Select(item => ar ? item.Ar : item.En)) };
-            foreach (var project in release.Payload.Projects(culture))
+            foreach (var project in payload?.Projects(culture) ?? PublicProjectCatalog.Projects(culture))
             {
                 var path = "/work/" + project.Slug + query;
                 var featured = Editorial.Work.Any(work => work.Slug == project.Slug);
                 documents.Add(new(project.Slug + "-overview", project.Title, path + (UsesVersionedDestinations ? "#overview" : ""), $"{project.Summary} {project.Role}", []));
                 var engineering = project.Solution;
                 var engineeringAnchor = UsesVersionedDestinations || featured ? "#engineering" : "#story-title";
-                var capabilities = (release.Payload.Features ?? []).Where(item => item.ProjectSlug == project.Slug && IsCapability(item));
-                if (detail == "architecture" && PublishedCaseSections.HasArchitecture(release.Payload, project.Slug))
+                var capabilities = (payload?.Features ?? []).Where(item => item.ProjectSlug == project.Slug && IsCapability(item));
+                if (detail == "architecture" && PublishedCaseSections.HasArchitecture(payload, project.Slug))
                 {
-                    var architecture = (release.Payload.Architecture ?? []).Where(note => note.ProjectSlug == project.Slug).ToArray();
+                    var architecture = (payload?.Architecture ?? []).Where(note => note.ProjectSlug == project.Slug).ToArray();
                     if (architecture.Length > 0) engineering = LocalNotes(architecture, ar);
                     engineeringAnchor = "#architecture";
                 }
@@ -229,11 +230,11 @@ public sealed partial class PortfolioKnowledgeService(IHttpContextAccessor? http
                     path + (UsesVersionedDestinations || featured ? "#stack" : "#stack-title"), string.Join(" · ", project.Technologies), []));
                 if (featured || UsesVersionedDestinations)
                 {
-                    var audience = PublishedCaseSections.Notes(release.Payload, project.Slug, "audience").ToArray();
+                    var audience = PublishedCaseSections.Notes(payload, project.Slug, "audience").ToArray();
                     if (detail != "audience" || audience.Length > 0)
                         documents.Add(new(project.Slug + "-challenge", project.Title, path + "#challenge",
                             detail == "audience" ? LocalNotes(audience, ar) : project.Challenge, []));
-                    var limits = PublishedCaseSections.Notes(release.Payload, project.Slug, "limit").ToArray();
+                    var limits = PublishedCaseSections.Notes(payload, project.Slug, "limit").ToArray();
                     var hasLimitNotes = detail == "limitations" && limits.Length > 0;
                     documents.Add(new(project.Slug + "-status", project.Title, path + (hasLimitNotes ? "#limitations" : "#status"),
                         hasLimitNotes ? LocalNotes(limits, ar) : project.Outcome, []));
@@ -247,19 +248,16 @@ public sealed partial class PortfolioKnowledgeService(IHttpContextAccessor? http
                         "roadmap" => "roadmap",
                         _ => null
                     };
-                    if (noteKind is not null && PublishedCaseSections.Notes(release.Payload, project.Slug, noteKind).ToArray() is { Length: > 0 } notes)
+                    if (noteKind is not null && PublishedCaseSections.Notes(payload, project.Slug, noteKind).ToArray() is { Length: > 0 } notes)
                     {
                         var content = LocalNotes(notes, ar);
                         if (detail == "roadmap")
                             content = (ar ? "الخطط المستقبلية المنشورة: " : "Published future plans: ") + content;
                         documents.Add(new(project.Slug + ":" + detail, project.Title, path + "#" + detail, content, []));
                     }
-                    if (detail == "evidence")
-                        foreach (var evidence in release.Payload.DisplayEvidence().Where(item => item.ProjectSlug == project.Slug))
-                            documents.Add(new(evidence.SourceId, project.Title, path + "#" + evidence.Anchor,
-                                ar ? $"{evidence.ClaimAr} {evidence.LimitAr}" : $"{evidence.ClaimEn} {evidence.LimitEn}", []));
-                    if (detail == "contribution")
-                        documents.Add(new(project.Slug + "-overview", project.Title, path + "#contribution", project.Role, []));
+                    foreach (var evidence in (payload?.DisplayEvidence() ?? []).Where(item => item.ProjectSlug == project.Slug))
+                        documents.Add(new(evidence.SourceId, project.Title, path + "#" + evidence.Anchor,
+                            ar ? $"{evidence.ClaimAr} {evidence.LimitAr}" : $"{evidence.ClaimEn} {evidence.LimitEn}", []));
                 }
             }
             return documents.ToArray();

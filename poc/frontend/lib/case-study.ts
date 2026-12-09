@@ -65,7 +65,7 @@ export function caseStudyFor(slug: string, locale: Locale): CaseStudy | undefine
   const groups = ["audience", "team", "decision", "test", "limit", "roadmap"] as const;
   const prefix = (group: typeof groups[number]) => `case-${group}-`;
   const notes = (group: typeof groups[number]) => features.filter(note => note.id.startsWith(prefix(group)));
-  const architecture = architectureFor(slug);
+  const architecture = slug === "fairaid-gaza" ? [] : architectureFor(slug);
   const diagrams: CaseDiagram[] = [];
   const approvedSolutions = (["en", "ar"] as const).map(language =>
     projects(language).find(item => item.slug === slug)?.solution ?? "");
