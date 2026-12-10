@@ -8,6 +8,7 @@ COPY src/Portfolio.Web/Portfolio.Web.csproj src/Portfolio.Web/
 RUN dotnet restore src/Portfolio.Web/Portfolio.Web.csproj
 
 COPY src/ src/
+COPY poc/frontend/lib/case-architecture-locks.json poc/frontend/lib/
 RUN dotnet publish src/Portfolio.Web/Portfolio.Web.csproj -c Release -o /app/publish --no-restore
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime

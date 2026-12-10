@@ -14,6 +14,9 @@ internal static partial class PortfolioDialogue
         ["fairaid-gaza"] = ["fairaid", "fair aid", "فير ايد", "فيريد"]
     };
 
+    internal static string? SlugForProjectName(string normalized) => ProjectNames.FirstOrDefault(pair =>
+        pair.Value.Contains(normalized, StringComparer.Ordinal)).Key;
+
     internal static IReadOnlyList<WorkStudy> MentionedProjects(string normalized)
     {
         var padded = $" {normalized} ";
@@ -118,7 +121,7 @@ internal static partial class PortfolioDialogue
     [GeneratedRegex(@"(?:\b(?:عنه|عنها|فيه|فيها|اله|حكيت|بيشتغل|بتشتغل|بيعمل|بتعمل|تقنياته|تقنياتها|جاهزيته|جاهزيتها|محدوديته|مشكلته|دوره|دورها|فصللي|تحدياته|مستخدمينه|بنيته|تكلفته)\b|^(?:وبالنسبه |وبخصوص |وماذا |وهل |وكيف |طيب كيف |كيف يعمل|كيف تعمل|شو وضعه|شو وضعها|شو وضع المشروع|خبرني اكتر|احكيلي اكتر|احكيلي اكثر|كمل|وضح اكثر|اشرح اكثر|المشروع (?:هدا|هاد|هذا)|هاد المشروع|هاي الصفحه)|\b(?:it|its|that project|this project|this page|the project)\b|^(?:and\b|what about\b|go on\b|tell me more\b|say more\b|more details\b))")]
     private static partial Regex FollowUp();
 
-    [GeneratedRegex(@"^(?:(?:طيب |و)?(?:هل (?:هو |هي )?جاهز(?:ه)?(?: (?:للاطلاق|للانتاج))?|(?:شو|ايش|ما هي) (?:ال)?تقنيات(?:ه|ها| المستخدمه)?|شو وضع(?:ه|ها)|وين وصل)|(?:what(?: s| is) the |and the |the )?(?:stack|architecture|production status|limitations))$")]
+    [GeneratedRegex(@"^(?:(?:طيب |و)?(?:هل (?:هو |هي )?جاهز(?:ه)?(?: (?:للاطلاق|للانتاج))?|(?:شو|ايش|ما هي) (?:ال)?تقنيات(?:ه|ها| المستخدمه)?|شو وضع(?:ه|ها)|وين وصل)|(?:what(?: s| is) the |and the |the )?(?:stack|architecture|production status|limitations)|(?:what (?:was|is) |and )?his role)$")]
     private static partial Regex TechnicalFollowUp();
 
     [GeneratedRegex(@"(?:\b(?:اكثر|اكتر|التفاصيل|فصللي|كمل|more|deeper|details)\b)")]

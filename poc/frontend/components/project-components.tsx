@@ -1,23 +1,7 @@
 import type { Locale } from "../lib/knowledge";
-import { architectureFor, evidenceFor } from "../lib/knowledge";
+import type { evidenceFor } from "../lib/knowledge";
 
 type Evidence = ReturnType<typeof evidenceFor>[number];
-type Layer = ReturnType<typeof architectureFor>[number];
-
-export function ProjectStatus({ locale, outcome }: { locale: Locale; outcome: string }) {
-  return <section className="project-status" id="status" aria-labelledby="status-title">
-    <h2 id="status-title">{locale === "ar" ? "الحالة والحدود" : "Status and limitations"}</h2>
-    <p>{outcome}</p>
-  </section>;
-}
-
-export function ArchitectureDiagram({ locale, layers }: { locale: Locale; layers: Layer[] }) {
-  if (!layers.length) return null;
-  return <figure className="architecture-diagram">
-    <figcaption>{locale === "ar" ? "مكوّنات النظام" : "System architecture"}</figcaption>
-    <ul>{layers.map(layer => <li key={layer.id}>{layer[locale]}</li>)}</ul>
-  </figure>;
-}
 
 export function EvidenceCard({ locale, item }: { locale: Locale; item: Evidence }) {
   const ar = locale === "ar";

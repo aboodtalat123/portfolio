@@ -116,7 +116,7 @@ public static class AssistantEndpoints
 
         async Task<AssistantChatResponse> ReplyAsync()
         {
-            var reply = await RespondAsync(assistant, validated, cancellationToken, release);
+            var reply = await RespondAsync(assistant, validated, cancellationToken, release, versioned);
             if (repository is not null)
             {
                 var current = await ActiveKnowledge.ReadAsync(repository, cancellationToken);
@@ -168,9 +168,9 @@ public static class AssistantEndpoints
     }
 
     private static async Task<AssistantChatResponse> RespondAsync(IPortfolioAssistantService assistant,
-        ValidatedAssistantRequest request, CancellationToken cancellationToken, KnowledgeRelease? release)
+        ValidatedAssistantRequest request, CancellationToken cancellationToken, KnowledgeRelease? release, bool versioned)
     {
-        var navigation = AssistantNavigationPolicy.FromQuestion(request);
+        var navigation = AssistantNavigationPolicy.FromQuestion(request, release?.Payload, versioned);
         if (navigation is { Kind: "openProject" } && release is not null &&
             !release.Payload.Projects(request.Language).Any(project =>
                 navigation.Target.Split('?')[0] == "/work/" + project.Slug))

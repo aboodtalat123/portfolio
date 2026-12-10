@@ -27,6 +27,9 @@ public sealed class GeminiPortfolioAssistant(
         {
             var dialogue = PortfolioDialogue.Resolve(request);
             if (dialogue.Reply is not null && knowledgeService is not PortfolioKnowledgeService { RequestRelease: not null }) return dialogue.Reply;
+            if (knowledgeService is PortfolioKnowledgeService projectKnowledge &&
+                projectKnowledge.AnswerContribution(dialogue.Question, request.Language, request.Path) is { } contribution)
+                return contribution;
             context = await knowledgeService.GetContextAsync(dialogue.Question,
                 request.Language, request.Path, request.Section, cancellationToken);
         }
@@ -215,6 +218,7 @@ public sealed class GeminiPortfolioAssistant(
               6. إذا لم تكفِ الأدلة، قل ذلك بوضوح.
               7. لا تضع روابط داخل نص الإجابة؛ الروابط ستُعرض من sourceIds الموثقة.
               8. أجب بالعربية الواضحة وبأسلوب مهني ومختصر دون Markdown.
+              9. انسب لعبد الرحمن المسؤوليات المذكورة صراحةً في دوره المنشور فقط. وصف المشروع لا يثبت من نفّذ كل جزء أو أنه نفّذه بمفرده.
               """
             : """
               You are the AI representative for Abd Alrahman Talat Abu Salem's portfolio. Refer to him in the third person.
@@ -228,6 +232,7 @@ public sealed class GeminiPortfolioAssistant(
               6. If the evidence is insufficient, say so clearly.
               7. Do not put URLs in the answer text; trusted links are rendered from validated sourceIds.
               8. Answer in clear, concise, professional English without Markdown.
+              9. Attribute only responsibilities explicitly documented in Abd Alrahman's published role. Project descriptions do not establish who did each task or whether he worked alone.
               """;
 
         if (context.IsGeneral)

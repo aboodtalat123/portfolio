@@ -16,7 +16,7 @@ permissions:
 jobs:
   local-regression:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     services:
       postgres:
         image: postgres:16
@@ -81,6 +81,7 @@ jobs:
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS -o /dev/null http://127.0.0.1:3306/en
           python tests/browser/m03_editorial.py
           python tests/browser/m04_design.py --url "$PORTFOLIO_FRONTEND_ORIGIN"
+          python tests/browser/m05_case_studies.py --url "$PORTFOLIO_FRONTEND_ORIGIN"
       - name: Run design and evidence checks on a real publication
         env:
           M01B_TEST_ADMIN: postgres
@@ -96,24 +97,67 @@ jobs:
           echo "::add-mask::$ASSISTANT_SERVICE_SECRET"
           export Knowledge__AssistantServiceSecret="$ASSISTANT_SERVICE_SECRET"
           createdb -h 127.0.0.1 -p 55491 -U postgres "$M01B_TEST_DB"
-          python database/scripts/test_publication.py --keep-fixture
-          (cd tmp/m03-ci-web; exec dotnet Portfolio.Web.dll --urls "$M01B1_BACKEND") > /tmp/m04-db-backend.log 2>&1 &
-          backend_pid=$!
+          python database/scripts/test_publication.py --keep-fixture --case-study-notes
+          start_fixture_backend() {
+            (cd tmp/m03-ci-web; exec dotnet Portfolio.Web.dll --urls "$M01B1_BACKEND") > "$1" 2>&1 &
+            backend_pid=$!
+            curl --retry 20 --retry-connrefused --retry-delay 1 -fsS -o /dev/null "$M01B1_BACKEND/api/v1/knowledge"
+          }
+          start_fixture_frontend() {
+            (cd poc/frontend; exec ./node_modules/.bin/next start --hostname 127.0.0.1 --port 3307) > "$1" 2>&1 &
+            frontend_pid=$!
+            curl --retry 20 --retry-connrefused --retry-delay 1 -fsS -o /dev/null "$M01B1_FRONTEND/en"
+          }
           trap 'kill "$backend_pid" ${frontend_pid:+"$frontend_pid"} 2>/dev/null || true' EXIT
-          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS -o /dev/null "$M01B1_BACKEND/api/v1/knowledge"
+          start_fixture_backend /tmp/m04-db-backend.log
           (cd poc/frontend && npm run snapshot && npm run build)
           if grep -rlF --include='*.js' --include='*.html' --include='*.rsc' -- "$ASSISTANT_SERVICE_SECRET" poc/frontend/.next/static poc/frontend/.next/server/app; then
             echo 'Fixture service secret found in generated frontend files'
             exit 1
           fi
-          (cd poc/frontend; exec ./node_modules/.bin/next start --hostname 127.0.0.1 --port 3307) > /tmp/m04-db-frontend.log 2>&1 &
-          frontend_pid=$!
-          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS -o /dev/null "$M01B1_FRONTEND/en"
+          if grep -rlE 'site-ai-showcase\.png|PRIVATE_CANARY|PENDING_CANARY' poc/frontend/.next/static poc/frontend/.next/server/app --include='*.js' --include='*.html' --include='*.rsc'; then
+            echo 'Restricted media or evidence markers found in the synthetic publication build'
+            exit 1
+          fi
+          start_fixture_frontend /tmp/m04-db-frontend.log
           python tests/browser/m01b1_evidence.py active
           python tests/browser/m04_design.py --url "$M01B1_FRONTEND" --evidence --out tmp/m04-db-design
+          python tests/browser/m05_case_studies.py --url "$M01B1_FRONTEND" --publication --out tmp/m06-case-studies/publication
+          kill "$backend_pid"
+          wait "$backend_pid" || true
+          start_fixture_backend /tmp/m06-citations-backend.log
+          python tests/browser/m06_case_citations.py
+          kill "$backend_pid"
+          wait "$backend_pid" || true
+          start_fixture_backend /tmp/m06-withdrawal-backend.log
+          active_release="$(psql -XAt -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 55491 -U postgres -d "$M01B_TEST_DB" \
+            -c 'SELECT release_id FROM knowledge_delivery.active_release')"
+          baseline_release="$(psql -XAt -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 55491 -U postgres -d "$M01B_TEST_DB" \
+            -c "SELECT release_id FROM knowledge_delivery.snapshot WHERE payload->'evidence' = '[]'::jsonb")"
+          psql -X -v ON_ERROR_STOP=1 -v active="$active_release" -v baseline="$baseline_release" \
+            -h 127.0.0.1 -p 55491 -U m01b_test_publisher -d "$M01B_TEST_DB" <<'SQL'
+          SELECT knowledge_private.withdraw_evidence('verified-fixture', :'active'::uuid, :'baseline'::uuid);
+          SQL
+          python tests/browser/m01b1_evidence.py withdrawn
+          psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 55491 -U postgres -d postgres \
+            -c "ALTER DATABASE $M01B_TEST_DB ALLOW_CONNECTIONS false"
+          python tests/browser/m01b1_evidence.py database-offline
+          psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 55491 -U postgres -d postgres \
+            -c "ALTER DATABASE $M01B_TEST_DB ALLOW_CONNECTIONS true"
           kill "$backend_pid"
           wait "$backend_pid" || true
           python tests/browser/m01b1_evidence.py backend-offline
+          kill "$frontend_pid"
+          wait "$frontend_pid" || true
+          start_fixture_backend /tmp/m06-fresh-backend.log
+          (cd poc/frontend && npm run snapshot && npm run build)
+          if grep -rlE 'site-ai-showcase\.png|PRIVATE_CANARY|PENDING_CANARY|APPROVED_CANARY|evidence-verified-fixture|fixture-feature|fixture-architecture|case-(audience|team|decision|test|limit|roadmap)-fixture|Synthetic (audience|team|decision|test|limit|roadmap) note' \
+            poc/frontend/.next/static poc/frontend/.next/server/app --include='*.js' --include='*.html' --include='*.rsc'; then
+            echo 'Restricted or withdrawn fixture data found in the refreshed build'
+            exit 1
+          fi
+          start_fixture_frontend /tmp/m06-fresh-frontend.log
+          python tests/browser/m01b1_evidence.py fresh
       - name: Upload reviewed pages and accessibility findings
         if: always()
         uses: actions/upload-artifact@v4
@@ -122,5 +166,13 @@ jobs:
           path: |
             tmp/m04-design/
             tmp/m04-db-design/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload case study screenshots and accessibility reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m06-case-study-browser-evidence
+          path: tmp/m06-case-studies/
           if-no-files-found: warn
           retention-days: 14
