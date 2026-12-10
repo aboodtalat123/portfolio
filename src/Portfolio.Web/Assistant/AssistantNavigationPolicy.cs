@@ -17,13 +17,17 @@ public static partial class AssistantNavigationPolicy
     private static readonly (string Anchor, LocalText Label, string[] Aliases)[] CaseSections =
     [
         ("overview", new("Overview", "نظرة عامة"), ["overview", "نظره عامه", "الملخص"]),
-        ("challenge", new("Challenge", "التحدي"), ["challenge", "التحدي"]),
-        ("contribution", new("Contribution", "المساهمة"), ["contribution", "his role", "المساهمه", "دوره", "دور عبد الرحمن"]),
+        ("challenge", new("Challenge", "التحدي"), ["challenge", "audience", "intended users", "التحدي", "الجمهور", "المستخدمون المستهدفون"]),
+        ("contribution", new("Contribution", "المساهمة"), ["contribution", "team contribution", "his role", "المساهمه", "مساهمات الفريق", "دوره", "دور عبد الرحمن"]),
         ("engineering", new("Engineering approach", "الحل الهندسي"), ["engineering", "engineering approach", "solution", "الحل الهندسي"]),
-        ("architecture", new("Architecture", "البنية المعمارية"), ["architecture", "البنيه المعماريه", "المعماريه", "معماريه"]),
+        ("architecture", new("Architecture", "البنية المعمارية"), ["architecture", "architecture diagram", "diagram", "البنيه المعماريه", "المعماريه", "معماريه", "المخطط", "مخطط المعماريه"]),
         ("capabilities", new("Capabilities", "الوظائف"), ["capabilities", "features", "الميزات", "المزايا", "الوظايف", "الوظائف"]),
         ("stack", new("Technology stack", "التقنيات المستخدمة"), ["stack", "technology stack", "التقنيات", "التقنيات المستخدمه"]),
         ("status", new("Project status", "حالة المشروع"), ["status", "project status", "الحاله", "حاله المشروع"]),
+        ("limitations", new("Limitations", "القيود"), ["limitations", "known limitations", "القيود", "القيود المعروفه", "الحدود"]),
+        ("decisions", new("Engineering decisions", "القرارات الهندسية"), ["decisions", "engineering decisions", "القرارات", "القرارات الهندسيه"]),
+        ("verification", new("Testing and evaluation", "الاختبار والتقييم"), ["testing", "verification", "evaluation", "الاختبار", "الاختبارات", "التحقق", "الاختبار والتقييم"]),
+        ("roadmap", new("Roadmap", "خريطة الطريق"), ["roadmap", "future plans", "خارطه الطريق", "خريطه الطريق", "الخطط المستقبليه"]),
         ("evidence", new("Published evidence", "الأدلة المنشورة"), ["evidence", "published evidence", "الادله", "الادله المنشوره"]),
         ("assistant", new("Ask about this project", "اسأل عن هذا المشروع"), ["assistant", "project assistant", "المساعد", "مساعد المشروع"])
     ];
@@ -64,7 +68,7 @@ public static partial class AssistantNavigationPolicy
         };
         if (project is not null) return new("openProject", project.Path + query, project.Title);
 
-        var catalogProject = PublicProjectCatalog.Projects(request.Language).FirstOrDefault(item =>
+        var catalogProject = (payload?.Projects(request.Language) ?? PublicProjectCatalog.Projects(request.Language)).FirstOrDefault(item =>
             value == item.Slug || value == item.Title.ToLowerInvariant());
         return catalogProject is null ? null :
             new("openProject", "/work/" + catalogProject.Slug + query, catalogProject.Title);
@@ -77,7 +81,9 @@ public static partial class AssistantNavigationPolicy
         if (normalized.StartsWith("the ", StringComparison.Ordinal)) normalized = normalized[4..];
         var projects = payload?.Projects(request.Language) ?? PublicProjectCatalog.Projects(request.Language);
         var command = CaseSections.SelectMany(section => section.Aliases.Select(alias =>
-            (Section: section, ProjectName: ProjectNameForSection(normalized, alias))))
+            (Section: section, Alias: alias, ProjectName: ProjectNameForSection(normalized, alias))))
+            .Where(match => match.ProjectName is not null)
+            .OrderByDescending(match => match.Alias.Length)
             .FirstOrDefault(match => match.ProjectName is not null);
         if (command.ProjectName is null) return null;
 
@@ -91,8 +97,19 @@ public static partial class AssistantNavigationPolicy
         if (project is null) return null;
 
         var section = command.Section;
-        if (section.Anchor == "architecture" && payload?.Architecture?.Any(item => item.ProjectSlug == project.Slug) != true)
+        if (section.Anchor == "architecture" && !PublishedCaseSections.HasArchitecture(payload, project.Slug))
             section = CaseSections.First(item => item.Anchor == "engineering");
+        if (section.Anchor == "limitations" && !PublishedCaseSections.Notes(payload, project.Slug, "limit").Any())
+            section = CaseSections.First(item => item.Anchor == "status");
+        var noteKind = section.Anchor switch
+        {
+            "decisions" => "decision",
+            "verification" => "test",
+            "roadmap" => "roadmap",
+            _ => null
+        };
+        if (noteKind is not null && !PublishedCaseSections.Notes(payload, project.Slug, noteKind).Any())
+            return null;
         if (section.Anchor == "capabilities" && payload?.Features?.Any(item =>
                 item.ProjectSlug == project.Slug && PortfolioKnowledgeService.IsCapability(item)) != true ||
             section.Anchor == "evidence" && payload?.DisplayEvidence().Any(item => item.ProjectSlug == project.Slug) != true)

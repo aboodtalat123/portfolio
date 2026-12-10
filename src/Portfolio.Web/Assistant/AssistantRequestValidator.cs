@@ -17,7 +17,8 @@ public static partial class AssistantRequestValidator
         "work",
         "about",
         "contact", "lab", "challenge", "engineering", "status", "stack",
-        "overview", "contribution", "architecture", "capabilities", "evidence", "assistant", "story-title", "stack-title"
+        "overview", "contribution", "architecture", "capabilities", "decisions", "verification",
+        "limitations", "roadmap", "evidence", "assistant", "story-title", "stack-title"
     };
 
     private static readonly HashSet<string> AllowedProjectSlugs = PublicProjectCatalog.Projects("en")

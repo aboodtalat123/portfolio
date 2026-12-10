@@ -65,6 +65,10 @@ sql(f"""INSERT INTO knowledge_private.translation SELECT '{new}',locale,title,ca
 FROM knowledge_private.translation WHERE revision_id='{old}' AND locale='ar';""")
 sql(f"INSERT INTO knowledge_private.feature VALUES ('{new}','fixture-feature','Synthetic feature','ميزة اختبار')",
     "editor")
+if "--case-study-notes" in sys.argv:
+    for group in ("audience", "team", "decision", "test", "limit", "roadmap"):
+        sql(f"INSERT INTO knowledge_private.feature VALUES ('{new}','case-{group}-fixture',"
+            f"'Synthetic {group} note','ملاحظة اختبار {group}')", "editor")
 sql(f"INSERT INTO knowledge_private.architecture VALUES ('{new}','fixture-architecture','Synthetic architecture','معمارية اختبار')",
     "editor")
 for source, claim in (("excluded-pending","PENDING_CANARY"),("excluded-private","PRIVATE_CANARY"),("verified-fixture","APPROVED_CANARY")):
@@ -116,7 +120,7 @@ sql(f"UPDATE knowledge_private.translation SET title='changed' WHERE revision_id
 evidence = active["payload"]["evidence"][0]
 assert evidence["anchor"] == "evidence-verified-fixture" and evidence["projectSlug"] == "siteaware-ai"
 assert evidence["sourceUrl"] == "https://example.org/fixture" and evidence["sourceVersion"] == "v1"
-assert active["payload"]["features"][0]["id"] == "fixture-feature"
+assert any(item["id"] == "fixture-feature" for item in active["payload"]["features"])
 assert active["payload"]["architecture"][0]["id"] == "fixture-architecture"
 if "--keep-fixture" in sys.argv:
     print(f"Published synthetic evidence fixture {active['id']}")

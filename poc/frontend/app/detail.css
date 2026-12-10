@@ -14,6 +14,18 @@
   display: grid; align-items: start; gap: clamp(1.5rem, 5vw, 4.5rem);
 }
 .case-header-copy { margin-block: 1.2rem var(--space-6); }
+.case-header-with-concept {
+  display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+  gap: var(--space-4) var(--space-6); align-items: end;
+}
+.case-concept {
+  display: grid; gap: .2rem; padding: var(--space-3);
+  background: var(--surface-raised); border: 1px solid var(--rule); border-radius: var(--radius-2);
+}
+.case-concept a { display: flex; align-items: center; min-block-size: 44px; width: fit-content; }
+.case-concept-flagship { background: var(--flagship); color: var(--flagship-text); border-color: var(--flagship-line); }
+.case-concept-flagship a { color: var(--flagship-text); }
+.case-concept-flagship a:focus-visible { outline-color: var(--flagship-text); }
 .case-category { color: var(--accent); font-size: .9rem; font-weight: 700; margin-block-end: .65rem; }
 .detail-page h1, .cv-page h1 {
   font-size: clamp(2.45rem, 5.8vw, 5rem); line-height: 1.07;
@@ -141,6 +153,7 @@
 .assistant-target { margin-block-start: .65rem; }
 
 @media (max-width: 760px) {
+  .case-header-with-concept { grid-template-columns: minmax(0,1fr); }
   .case-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding-block-start: .45rem; }
   .case-contents { position: static; display: flex; flex-wrap: wrap; gap: 0 1rem; border-block-end: 1px solid var(--rule); }
   .cv-intro { grid-template-columns: minmax(0,1fr) minmax(7.8rem,24%); }
